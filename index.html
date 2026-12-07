@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e7a46">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Buzzword</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="fonts.css" rel="stylesheet">
+<style>
+/* VOICE: playful, a little smug, like a friend who knows every word.
+   IDEA: a summer meadow: round flower heads, a sunflower in the middle, leaf-green ink.
+   PICTURE: the hive of round letter blossoms, big and central; everything else is quiet around it.
+   COLOUR and TYPE: leaf green + sunflower yellow, golden pangrams; Fredoka for letters, Nunito Sans for text.
+   LAYOUT: one phone screen, header, rank, found strip, word, hive, controls, bottom nav. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f9e9,#0d1f15);--card:light-dark(#ffffff,#15301f);--ink:light-dark(#11301d,#eef6e6);
+--mute:light-dark(#5b7461,#94ad98);--line:light-dark(#dde9c6,#23422d);--cell:light-dark(#dcecc0,#1f3f2a);
+--acc:light-dark(#1e7a46,#45c474);--acc2:light-dark(#e3f2d6,#1c4a2e);--pan:light-dark(#9a6c00,#ffd84d);--pan2:light-dark(#fff0a8,#4a4116);
+--sun:#ffcc1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+textarea{user-select:text;-webkit-user-select:text}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3,.f{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;margin:0}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+main{flex:1;overflow-y:auto;overflow-x:hidden}
+.view{padding:12px 18px 24px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:13px;color:var(--mute);min-height:56px}
+nav button[aria-current=page]{color:var(--acc);font-weight:800}
+nav svg{width:24px;height:24px}
+.top{display:flex;align-items:center;gap:10px;padding:2px 0 6px}
+.logo{display:flex;align-items:center;gap:8px;font-size:28px;flex:1}
+.logo b{color:var(--acc);font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:15px;min-height:44px;background:var(--card)}
+.rank{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rank h2{font-size:26px}
+.cnt{font-family:Fredoka;font-size:20px;color:var(--mute);white-space:nowrap}.cnt b{color:var(--acc);font-weight:600}
+.bar{position:relative;height:10px;border-radius:9px;background:var(--line);margin:6px 0 4px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--acc);transition:width .4s}
+.bar u{position:absolute;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--bg)}
+.barl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+.strip{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:6px 8px 6px 10px;background:var(--card);border-radius:18px;border:1px solid var(--line);width:100%;text-align:left;min-height:52px}
+.strip .w{display:flex;gap:6px;overflow:hidden;flex:1;mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.chip{flex:none;background:var(--cell);border-radius:99px;padding:4px 12px;font-weight:700;white-space:nowrap}
+.chip.p{background:var(--sun);color:#11301d}
+.strip .e{color:var(--mute);flex:1;padding-left:4px}
+.entry{height:50px;display:flex;align-items:center;justify-content:center;font:600 clamp(28px,9vw,38px)/1 Fredoka;letter-spacing:.06em;margin-top:6px;text-transform:uppercase}
+.entry .c{color:var(--acc)}.entry .x{opacity:.3}
+.entry .ph{color:var(--mute);opacity:.6;font-size:22px;letter-spacing:0;text-transform:none}
+.caret{display:inline-block;width:3px;height:.9em;background:var(--acc);margin-left:3px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#hive{display:block;width:min(100%,330px,max(210px,calc(100dvh - 430px)));margin:0 auto;touch-action:none;user-select:none}
+#hive g{cursor:pointer}
+#hive circle{fill:var(--cell);transition:transform .08s;transform-box:fill-box;transform-origin:center}
+#hive g.c circle{fill:var(--sun)}
+#hive g.hit circle{transform:scale(.9);filter:brightness(.92)}
+#hive text{font:600 30px Fredoka;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;text-transform:uppercase}
+#hive g.c text{fill:#11301d}
+.ctl{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0 0}
+.rb{width:54px;height:54px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;position:relative}
+.rb svg{width:24px;height:24px}
+.rb sup{position:absolute;top:-4px;right:-4px;background:var(--acc);color:#fff;font:700 12px/20px "Nunito Sans";min-width:20px;border-radius:10px}
+.enter{flex:1;max-width:150px;height:54px;border-radius:27px;background:var(--ink);color:var(--bg);font:600 20px Fredoka}
+.toast{position:fixed;left:50%;top:30%;transform:translate(-50%,0);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:12px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,-8px)}
+/* sheets */
+.scrim{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:88dvh;overflow-y:auto;border-radius:26px 26px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;align-items:flex-start;gap:10px}.sh>div{flex:1}
+.sh h2{font-size:26px}.sub{color:var(--mute);font-weight:600}
+.xb{width:44px;height:44px;border-radius:12px;background:var(--cell);display:grid;place-items:center;flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--cell);border-radius:14px;padding:4px;margin:14px 0 8px}
+.seg button{padding:10px;border-radius:11px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+.cols button{text-align:left;padding:9px 0;border-bottom:1px solid var(--line);font-weight:700;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cols .p{color:var(--pan)}
+.cols .m{color:var(--mute);font-weight:400;opacity:.8}
+.cols .ok::after{content:" ✓";color:var(--acc)}
+.lh{font-size:13px;font-weight:800;color:var(--mute);margin:18px 0 2px;letter-spacing:.04em}
+.lets{display:flex;gap:6px;margin:12px 0}
+.lets span{width:40px;height:40px;display:grid;place-items:center;font:600 20px Fredoka;text-transform:uppercase;background:var(--cell);border-radius:50%}
+.lets span:first-child{background:var(--sun);color:#11301d}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tile b{display:block;font:600 26px/1.1 Fredoka}.tile span{font-size:13px;color:var(--mute);font-weight:600}
+.panrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.panrow button{background:var(--pan2);border:1.5px solid var(--pan);border-radius:12px;padding:8px 14px;font-weight:800;color:var(--pan);text-transform:capitalize}
+.def h2{font-size:30px;text-transform:capitalize}
+.def ol{padding-left:22px}.def li{margin:8px 0}.def em{color:var(--mute);font-size:14px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.links a{color:var(--ink);text-decoration:none}
+.hg{width:100%;border-collapse:separate;border-spacing:4px;margin-top:10px;font:600 18px Fredoka;text-align:center}
+.hg th{color:var(--mute);font-weight:600;padding:4px 0}.hg tbody th{text-transform:uppercase;text-align:left;font-size:22px;padding-left:2px}
+.hg tbody th.on{color:var(--acc)}.hg td{height:44px;border-radius:12px}
+.hg td.n{background:var(--acc2)}.hg td.ok{background:var(--pan2);color:var(--pan);font-size:16px}.hg td.z{color:var(--mute);opacity:.6}
+.pairs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pairs span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font:600 18px Fredoka}
+.pairs b{color:var(--acc);font-weight:600}.pairs .ok{background:var(--pan2);border-color:transparent;color:var(--mute)}.pairs .ok b{color:var(--pan)}
+.hint{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;font-weight:700}
+.hint code{font:600 20px Fredoka;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.big{display:block;width:100%;margin-top:14px;height:52px;border-radius:26px;background:var(--ink);color:var(--bg);font:600 18px Fredoka}
+.big:disabled{opacity:.35}
+/* pages */
+.ph1{font-size:34px;margin:8px 0 2px}
+.sec{font-size:13px;font-weight:800;color:var(--mute);letter-spacing:.05em;margin:22px 0 8px;display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.hero{background:var(--acc);color:#fff;border-radius:22px;padding:18px;display:flex;align-items:center;gap:14px}
+.hero b{font:600 40px/1 Fredoka}.hero .r{margin-left:auto;text-align:right;font-weight:700}
+.hero .r b{font-size:26px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.g2 .card b{display:block;font:600 30px/1.1 Fredoka}.g2 .card span{color:var(--mute);font-weight:600;font-size:14px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:12px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--acc2);min-height:3px}
+.chart .t i{background:var(--acc)}
+.chart span{font-size:11px;color:var(--mute);font-weight:700}
+.ring{display:flex;gap:16px;align-items:center}
+.ring svg{width:96px;height:96px;flex:none}
+.dist{display:grid;grid-template-columns:6.5em 1fr 2.5em;gap:8px 10px;align-items:center;margin-top:10px;font-weight:600}
+.dist i{display:block;height:10px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.dist i u{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:5px}
+.dist b{text-align:right}
+.hist{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.hist>*{padding:8px 0;border-bottom:1px solid var(--line)}
+.ranks .rw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:700}
+.ranks .rw:last-child{border:0}
+.ranks .n{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:14px;background:var(--cell);color:var(--mute)}
+.ranks .done .n{background:var(--acc);color:#fff}
+.ranks .here .n{border:2px solid var(--acc);background:none;color:var(--acc)}
+.ranks .rw .nm{flex:1}.ranks .rw em{font-style:normal;color:var(--mute);font-weight:600;font-size:14px}
+.ranks .here em{color:var(--acc);font-weight:800}
+.ranks .no{color:var(--mute);font-weight:500}
+.statrow{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:10px}
+.statrow div+div{border-left:1px solid var(--line)}
+.statrow b{display:block;font:600 30px Fredoka}.statrow span{font-size:12px;font-weight:800;color:var(--mute);letter-spacing:.04em}
+.badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.badge .ic{width:42px;height:42px;display:grid;place-items:center;background:var(--acc);color:#fff;border-radius:50%;margin-bottom:8px}
+.badge.lock{opacity:.7}.badge.lock .ic{background:var(--cell);color:var(--mute)}
+.badge h3{font-size:18px}.badge p{margin:2px 0 8px;color:var(--mute);font-size:14px}
+.badge small{color:var(--acc);font-weight:800}
+.mini{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:4px}.mini i{display:block;height:100%;background:var(--acc)}
+.arch{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
+.arch .d{flex:1}.arch .d b{display:block}.arch .d span{color:var(--mute);font-size:14px}
+.arch .l{font:600 16px Fredoka;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.arch .l u{text-decoration:none;color:var(--acc)}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--cell);white-space:nowrap}
+.tag.q{background:var(--acc);color:#fff}
+textarea{width:100%;margin-top:10px;font:14px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px;resize:vertical}
+.note{color:var(--mute);font-size:14px;margin-top:16px}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--acc);font-weight:800;min-height:44px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="main"><div class="view"><p class="note">Warming up the hive…</p></div></main>
+  <nav id="nav">
+    <button data-v="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>Play</button>
+    <button data-v="archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Archive</button>
+    <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Stats</button>
+    <button data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<div id="sheets"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const START='2026-11-01';
+const RANKS=['Beginner','Good Start','Moving Up','Solid','Great','Amazing','Genius','Queen Bee'];
+const PCT=[0,.03,.065,.13,.25,.40,.69,1];
+const HINTS=3;
+const ICON={
+ star:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+ fire:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 2-2 2-3 2 2 2 4 2 7 0 3-2 6-6 6z"/></svg>',
+ book:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16"/></svg>',
+ target:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>',
+ crown:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+ x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+
+/* ---------- dates ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const today=()=>ds(new Date());
+const fmt=(s,o={weekday:'short',day:'numeric',month:'short'})=>pd(s).toLocaleDateString('en-GB',o);
+const puzNo=s=>Math.round((pd(s)-pd(START))/864e5)+1;
+
+/* ---------- storage ---------- */
+const KEY='buzzword.v1';
+let S={days:{},ach:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const day=d=>S.days[d]||(S.days[d]={found:[],hints:[]});
+
+/* ---------- puzzles ---------- */
+let WORDS=[],MASK=[],PANS=[];
+const bit=c=>1<<(c.charCodeAt(0)-97);
+const maskOf=w=>{let m=0;for(const c of w)m|=bit(c);return m};
+const pop=m=>{let n=0;while(m){m&=m-1;n++}return n};
+const isPan=w=>pop(maskOf(w))===7;
+const pts=w=>(w.length===4?1:w.length)+(isPan(w)?7:0);
+function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+ let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const cache={};
+function puzzle(d){
+ if(cache[d])return cache[d];
+ const r=rng('buzzword:'+d);
+ let best=null;
+ for(let k=0;k<400;k++){
+  const m=PANS[Math.floor(r()*PANS.length)];
+  const L=[];for(let i=0;i<26;i++)if(m>>i&1)L.push(String.fromCharCode(97+i));
+  const c=L[Math.floor(r()*7)],cb=bit(c);
+  const ans=[];for(let i=0;i<WORDS.length;i++){const wm=MASK[i];if((wm&cb)&&!(wm&~m))ans.push(WORDS[i])}
+  const max=ans.reduce((a,w)=>a+pts(w),0);
+  const p={date:d,center:c,outer:L.filter(x=>x!==c),answers:ans,max,pans:ans.filter(isPan)};
+  if(ans.length>=20&&ans.length<=70&&max<=350){best=p;break}
+  if(!best||Math.abs(ans.length-40)<Math.abs(best.answers.length-40))best=p;
+ }
+ best.thr=PCT.map(x=>Math.round(x*best.max));
+ return cache[d]=best;
+}
+const scoreOf=(f)=>f.reduce((a,w)=>a+pts(w),0);
+const rankIdx=(p,sc)=>{let i=0;p.thr.forEach((t,j)=>{if(sc>=t)i=j});return i};
+
+/* ---------- state ---------- */
+let cur=today(),typed='',outer=[],view='play',sort='found';
+const P=()=>puzzle(cur);
+
+/* ---------- toast ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1300)}
+
+/* ---------- play view ---------- */
+function hiveSVG(p){
+ const R=44,D=2*R+8,pos=[[0,0]];
+ for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180;pos.push([D*Math.cos(a),D*Math.sin(a)])}
+ const L=[p.center,...outer];
+ return `<svg id="hive" viewBox="-145 -145 290 290" role="group" aria-label="Letter hive">${L.map((l,i)=>`<g class="${i?'':'c'}" data-l="${l}" transform="translate(${pos[i][0].toFixed(1)},${pos[i][1].toFixed(1)})" role="button" aria-label="${l}"><circle r="${R}"/><text>${l}</text></g>`).join('')}</svg>`;
+}
+function entryHTML(){
+ const p=P();
+ if(!typed)return '<span class="ph">Tap the hive, or just type</span><span class="caret"></span>';
+ return [...typed].map(c=>`<span class="${c===p.center?'c':p.outer.includes(c)?'':'x'}">${esc(c)}</span>`).join('')+'<span class="caret"></span>';
+}
+function playView(){
+ const p=P(),D=day(cur),sc=scoreOf(D.found),ri=rankIdx(p,sc),isT=cur===today();
+ const recent=[...D.found].reverse();
+ return `<div class="view">
+ <div class="top"><div class="logo f"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--acc)"/><circle cx="19" cy="5" r="3.2" fill="var(--sun)"/><path d="M8.2 7.5h5.2a2.4 2.4 0 010 4.8 2.6 2.6 0 010 5.2H8.2z" fill="none" stroke="#fff" stroke-width="2"/></svg><span>Buzz<b>word</b></span></div>
+ <button class="pill" id="yest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Yesterday</button></div>
+ ${isT?'':`<button class="back" id="totoday">‹ Back to today · <span style="color:var(--mute);font-weight:600">&nbsp;playing ${fmt(cur)}</span></button>`}
+ <button class="rank" id="rk" style="width:100%;text-align:left" aria-label="See ranks"><h2>${RANKS[ri]}</h2><span class="cnt"><b>${D.found.length}</b> / ${p.answers.length} words · ${sc} pts</span></button>
+ <div class="bar"><i style="width:${Math.min(100,sc/p.max*100)}%"></i>${p.thr.slice(1,-1).map(t=>`<u style="left:${t/p.max*100}%"></u>`).join('')}</div>
+ <div class="barl"><span>${ri<7?`${p.thr[ri+1]-sc} pt${p.thr[ri+1]-sc===1?'':'s'} to ${RANKS[ri+1]}`:'Hive conquered'}</span><span>QUEEN BEE · ${p.max}</span></div>
+ <button class="strip" id="strip">${recent.length?`<span class="w">${recent.slice(0,6).map(w=>`<span class="chip ${isPan(w)?'p':''}">${esc(w)}</span>`).join('')}</span>`:'<span class="e">Your words will gather here</span>'}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+ <div class="entry" id="entry">${entryHTML()}</div>
+ ${hiveSVG(p)}
+ <div class="ctl">
+  <button class="rb" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></button>
+  <button class="rb" id="del" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 5H8l-6 7 6 7h13zM17 9l-6 6M11 9l6 6"/></svg></button>
+  <button class="rb" id="shuf" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+  <button class="enter" id="enter">Enter</button>
+ </div></div>`;
+}
+function drawEntry(){const e=$('#entry');if(e)e.innerHTML=entryHTML()}
+function submit(){
+ const p=P(),D=day(cur),w=typed;
+ const bad=m=>{toast(m);const e=$('#entry');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');setTimeout(()=>{typed='';drawEntry()},450)};
+ if(!w)return;
+ if(w.length<4)return bad('Too short');
+ if([...w].some(c=>c!==p.center&&!p.outer.includes(c)))return bad('Bad letters');
+ if(!w.includes(p.center))return bad('Missing centre letter');
+ if(D.found.includes(w))return bad('Already found');
+ if(!p.answers.includes(w))return bad('Not in word list');
+ const before=rankIdx(p,scoreOf(D.found));
+ D.found.push(w);D.last=Date.now();save();
+ const sc=scoreOf(D.found),after=rankIdx(p,sc),g=pts(w);
+ toast(isPan(w)?`Pangram! +${g}`:after>before?`${RANKS[after]}! +${g}`:`${['Nice','Good','Lovely','Sweet','Buzzing'][g%5]} +${g}`);
+ checkAch();typed='';render();
+}
+function key(c){if(c==='Enter')return submit();if(c==='Backspace'){typed=typed.slice(0,-1);return drawEntry()}
+ if(/^[a-z]$/i.test(c)&&typed.length<19){typed+=c.toLowerCase();drawEntry()}}
+function shuffle(){for(let i=outer.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[outer[i],outer[j]]=[outer[j],outer[i]]}const h=$('#hive');if(h)h.outerHTML=hiveSVG(P())}
+
+/* ---------- sheets ---------- */
+const stack=[];
+function openSheet(fn){stack.push(fn);drawSheet()}
+function closeSheet(){stack.pop();drawSheet()}
+function drawSheet(){const s=$('#sheets');if(!stack.length){s.innerHTML='';return}
+ s.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${stack[stack.length-1]()}</div></div>`}
+const head=(t,sub)=>`<div class="sh"><div><h2>${t}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><button class="xb" data-close aria-label="Close">${ICON.x}</button></div>`;
+
+function wordsSheet(){
+ const p=P(),D=day(cur);let L=[...D.found];if(sort==='az')L.sort();
+ const np=D.found.filter(isPan).length;
+ return head('Your words',`${D.found.length} of ${p.answers.length} found · ${np} pangram${np===1?'':'s'}`)+
+ `<div class="seg"><button data-sort="found" aria-pressed="${sort==='found'}">Order found</button><button data-sort="az" aria-pressed="${sort==='az'}">A → Z</button></div>`+
+ (L.length?`<div class="cols">${L.map(w=>`<button data-def="${esc(w)}" class="${isPan(w)?'p':''}">${esc(w)}</button>`).join('')}</div><p class="note">Tap any word for its meaning.</p>`:'<p class="note">Nothing yet. The hive is patient.</p>');
+}
+function answersSheet(d){return()=>{
+ const p=puzzle(d),D=S.days[d]||{found:[]},f=new Set(D.found);
+ const by={};p.answers.forEach(w=>(by[w.length]=by[w.length]||[]).push(w));
+ const myPts=scoreOf(D.found);
+ return head(d===addDays(today(),-1)?"Yesterday's answers":'Answers',fmt(d,{weekday:'long',day:'numeric',month:'long'})+` · No. ${puzNo(d)}`)+
+ `<div class="lets">${[p.center,...p.outer].map(l=>`<span>${l}</span>`).join('')}</div>
+ <div class="tiles"><div class="tile"><b>${p.answers.length}</b><span>words</span></div><div class="tile"><b>${p.max}</b><span>points</span></div><div class="tile"><b>${D.found.length}</b><span>found · ${myPts} pts</span></div></div>
+ <div class="lh">PANGRAM${p.pans.length>1?'S':''}</div><div class="panrow">${p.pans.map(w=>`<button data-def="${w}">${f.has(w)?'✓ ':''}${w}</button>`).join('')}</div>
+ ${Object.keys(by).sort((a,b)=>a-b).map(n=>`<div class="lh">${n} LETTERS · ${by[n].length}</div><div class="cols">${by[n].sort().map(w=>`<button data-def="${w}" class="${f.has(w)?'ok':'m'} ${isPan(w)?'p':''}">${w}</button>`).join('')}</div>`).join('')}
+ <p class="note">Every word opens its dictionary entry. Bold with a tick means you found it.</p>`}}
+const DEFS={},DLD={};
+const DL={};const loadDefs=w=>DL[w[0]]||(DL[w[0]]=fetch('defs/'+w[0]+'.json').then(r=>r.json()).then(j=>Object.assign(DEFS,j)).catch(()=>{}).finally(()=>{DLD[w[0]]=1}));
+function defSheet(w){return()=>{
+ const body=!DLD[w[0]]?'<p class="note">Opening the dictionary…</p>':DEFS[w]?`<ol>${DEFS[w].map(([pos,d,b])=>`<li><em>${pos}${b?` · form of ${esc(b)}`:''}</em><br>${esc(d)}</li>`).join('')}</ol>`:'<p class="note">The offline dictionary is stumped on this one. The links below know more.</p>';
+ const u=encodeURIComponent(w);
+ return `<div class="def">${head(esc(w),`${pts(w)} point${pts(w)>1?'s':''}${isPan(w)?' · pangram':''}`)}${body}
+ <div class="links"><a class="pill" href="https://en.wiktionary.org/wiki/${u}#English" target="_blank" rel="noopener">Wiktionary ↗</a><a class="pill" href="https://www.merriam-webster.com/dictionary/${u}" target="_blank" rel="noopener">Merriam-Webster ↗</a><a class="pill" href="https://dictionary.cambridge.org/dictionary/english/${u}" target="_blank" rel="noopener">Cambridge ↗</a></div></div>`}}
+function openDef(w){openSheet(defSheet(w));if(!DLD[w[0]])loadDefs(w).then(drawSheet)}
+function hintSheet(){
+ const p=P(),f=new Set(day(cur).found);
+ const left=p.answers.filter(w=>!f.has(w)),pl=p.pans.filter(w=>!f.has(w)).length;
+ const lens=[...new Set(p.answers.map(w=>w.length))].sort((a,b)=>a-b);
+ const firsts=[...new Set(p.answers.map(w=>w[0]))].sort();
+ const cell=(all,rem)=>!all?'<td class="z">–</td>':!rem?'<td class="ok">✓</td>':`<td class="n">${rem}</td>`;
+ const grid=`<div class="scroll"><table class="hg"><thead><tr><th></th>${lens.map(n=>`<th>${n}</th>`).join('')}<th>Σ</th></tr></thead><tbody>${firsts.map(c=>{
+  const A=p.answers.filter(w=>w[0]===c),Rm=A.filter(w=>!f.has(w));
+  return `<tr><th class="${Rm.length?'on':''}">${c}</th>${lens.map(n=>cell(A.filter(w=>w.length===n).length,Rm.filter(w=>w.length===n).length)).join('')}${cell(A.length,Rm.length)}</tr>`}).join('')}</tbody></table></div>`;
+ const pairs={};p.answers.forEach(w=>{const k=w.slice(0,2);(pairs[k]=pairs[k]||[0,0])[0]++;if(!f.has(w))pairs[k][1]++});
+ return head('Hints',`${left.length} word${left.length===1?'':'s'} left · ${pl?`${pl} pangram${pl>1?'s':''} to find`:'pangram found'}`)+grid+
+ `<div class="lh">STARTING PAIRS</div><div class="pairs">${Object.keys(pairs).sort().map(k=>`<span class="${pairs[k][1]?'':'ok'}">${k} <b>${pairs[k][1]||'✓'}</b></span>`).join('')}</div>
+ <p class="note">Numbers are words still to find. ✓ means that box is done, – means there's nothing there.</p>`;
+}
+/* ---------- derived stats ---------- */
+function allDays(){return Object.keys(S.days).filter(d=>S.days[d].found.length).sort()}
+function dayInfo(d){const p=puzzle(d),f=S.days[d].found,sc=scoreOf(f);return{d,p,f,sc,ri:rankIdx(p,sc)}}
+function stats(){
+ const I=allDays().map(dayInfo);
+ const wins=I.filter(x=>x.ri===7);
+ const winSet=new Set(wins.map(x=>x.d));
+ let longest=0,run=0,prev=null;
+ [...winSet].sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;longest=Math.max(longest,run);prev=d});
+ let cs=0,d=winSet.has(today())?today():addDays(today(),-1);while(winSet.has(d)){cs++;d=addDays(d,-1)}
+ return{I,wins:wins.length,words:I.reduce((a,x)=>a+x.f.length,0),score:I.reduce((a,x)=>a+x.sc,0),
+  pans:I.reduce((a,x)=>a+x.f.filter(isPan).length,0),cur:cs,longest,
+  geniusPlus:I.filter(x=>x.ri>=6).length,
+  avg:I.length?I.reduce((a,x)=>a+x.sc/x.p.max,0)/I.length:0,avgPts:I.length?Math.round(I.reduce((a,x)=>a+x.sc,0)/I.length):0}
+}
+const ACH=[
+ {id:'pan',n:'First Pangram',t:'Find your first pangram',ic:'star',v:s=>[s.pans,1]},
+ {id:'s7',n:'7-Day Streak',t:'Reach Queen Bee 7 days in a row',ic:'fire',v:s=>[s.longest,7]},
+ {id:'s30',n:'30-Day Streak',t:'Reach Queen Bee 30 days in a row',ic:'fire',v:s=>[s.longest,30]},
+ {id:'wm',n:'Word Master',t:'Find 1,000 words in total',ic:'book',v:s=>[s.words,1000]},
+ {id:'pe',n:'Puzzle Expert',t:'Reach Genius 25 times',ic:'target',v:s=>[s.geniusPlus,25]},
+ {id:'lg',n:'Legend',t:'Reach Queen Bee 50 times',ic:'crown',v:s=>[s.wins,50]}];
+function checkAch(){const s=stats();let ch=0;ACH.forEach(a=>{const[v,m]=a.v(s);if(v>=m&&!S.ach[a.id]){S.ach[a.id]=today();ch=1;setTimeout(()=>toast('Badge earned: '+a.n),1400)}});if(ch)save()}
+
+/* ---------- other views ---------- */
+function statsView(){
+ const s=stats(),n=s.I.length;
+ const days=Array.from({length:14},(_,i)=>addDays(today(),i-13));
+ const wc=days.map(d=>S.days[d]?S.days[d].found.length:0),mx=Math.max(1,...wc);
+ const dist=[7,6,5,4,3,2].map(i=>[RANKS[i],s.I.filter(x=>x.ri===i).length]),dm=Math.max(1,...dist.map(x=>x[1]));
+ const C=2*Math.PI*40,pc=Math.round(s.avg*100);
+ return `<div class="view"><h1 class="ph1">Statistics</h1><div class="sub">How much of the dictionary you have bullied so far.</div>
+ <div class="sec">OVERALL</div>
+ <div class="hero"><span>${ICON.crown}</span><div><b>${s.wins}</b><div>wins · reached Queen Bee</div></div><div class="r"><b class="f">${n?Math.round(s.wins/n*100):0}%</b><div>win rate</div></div></div>
+ <div class="g2"><div class="card"><b>${s.words.toLocaleString('en')}</b><span>Words found</span></div><div class="card"><b>${n}</b><span>Puzzles played</span></div>
+ <div class="card"><b>${s.score.toLocaleString('en')}</b><span>Total score</span></div><div class="card"><b>${s.pans}</b><span>Pangrams found</span></div></div>
+ <div class="sec">STREAK <span>days at Queen Bee</span></div>
+ <div class="g2"><div class="card"><b>${s.cur}</b><span>Current streak</span></div><div class="card"><b>${s.longest}</b><span>Longest streak</span></div></div>
+ <div class="sec">SKILL</div>
+ <div class="card"><div style="display:flex;justify-content:space-between"><h3>Words per day</h3><span class="sub">Last 14 days</span></div>
+ <div class="chart">${days.map((d,i)=>`<div class="${i===13?'t':''}" title="${fmt(d)}: ${wc[i]}"><i style="height:${wc[i]/mx*100}%"></i><span>${'SMTWTFS'[pd(d).getDay()]}</span></div>`).join('')}</div></div>
+ <div class="card ring" style="margin-top:10px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C*s.avg} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="50" text-anchor="middle" dominant-baseline="central" style="font:600 22px Fredoka;fill:var(--ink)">${pc}%</text></svg>
+ <div><h3>Average completion</h3><div class="sub">${n?`You finish about ${pc}% of each puzzle, averaging ${s.avgPts} points a day.`:'Play a puzzle and this ring starts filling.'}</div></div></div>
+ <div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><h3>Rank distribution</h3><span class="sub">${s.geniusPlus} Genius+</span></div>
+ <div class="dist">${dist.map(([r,c])=>`<span>${r}</span><i><u style="width:${c/dm*100}%"></u></i><b>${c}</b>`).join('')}</div></div>
+ <div class="sec">HISTORY</div>
+ ${n?`<div class="card hist">${[...s.I].reverse().slice(0,30).map(x=>`<span>${fmt(x.d)}</span><span class="sub">${x.f.length} words · ${x.sc} pts</span><span class="tag ${x.ri===7?'q':''}">${RANKS[x.ri]}</span>`).join('')}</div>`:'<p class="note">No history yet. Every legend starts at Beginner.</p>'}
+ </div>`;
+}
+function profileView(){
+ const p=puzzle(today()),D=day(today()),sc=scoreOf(D.found),ri=rankIdx(p,sc),s=stats();
+ const earned=ACH.filter(a=>S.ach[a.id]).length;
+ return `<div class="view"><div style="text-align:center;margin-top:8px"><span class="pill"><span style="color:var(--acc)">●</span> ${RANKS[ri]} · today</span></div>
+ <div class="statrow"><div><b>${s.cur}</b><span>STREAK</span></div><div><b>${s.geniusPlus}</b><span>GENIUS+</span></div><div><b>${earned}/6</b><span>BADGES</span></div></div>
+ <div class="sec">RANKS <span>Today's puzzle · ${sc} pts</span></div>
+ <div class="card ranks">${RANKS.map((r,i)=>`<div class="rw ${i<ri?'done':i===ri?'here':''}"><span class="n">${i<ri?'✓':i+1}</span><span class="nm ${i>ri?'no':''}">${r}</span><em>${i===ri?'YOU ARE HERE':p.thr[i]+' pts'}</em></div>`).join('')}</div>
+ <p class="note">Ranks are shares of the day's maximum score: ${PCT.map((x,i)=>`${RANKS[i]} ${Math.round(x*1000)/10}%`).join(', ')}.</p>
+ <div class="sec">ACHIEVEMENTS <span style="color:var(--acc)">${earned} of 6</span></div>
+ <div class="badges">${ACH.map(a=>{const[v,m]=a.v(s),e=S.ach[a.id],pc=Math.min(100,Math.round(v/m*100));
+  return `<div class="badge ${e?'':'lock'}"><div class="ic">${ICON[a.ic]}</div><h3>${a.n}</h3><p>${a.t}</p>${e?`<small>Earned ${fmt(e,{day:'numeric',month:'short'})}</small>`:`<div class="mini"><i style="width:${pc}%"></i></div><span class="sub" style="font-size:13px">${pc}%</span>`}</div>`}).join('')}</div>
+ <div class="sec">MOVE YOUR PROGRESS</div>
+ <div class="card"><div class="sub">Progress lives on this device. To carry it to another one, copy the code here and load it there. Found words are merged, nothing is lost.</div>
+ <textarea id="code" rows="3" placeholder="Paste a progress code here" aria-label="Progress code"></textarea>
+ <div class="links"><button class="pill" id="exp">Copy my code</button><button class="pill" id="imp">Load pasted code</button></div></div></div>`;
+}
+function archiveView(){
+ const t=today(),L=[];for(let d=t;d>=START;d=addDays(d,-1))L.push(d);
+ return `<div class="view"><h1 class="ph1">Archive</h1><div class="sub">Every puzzle since No. 1. Missed days still count.</div><div style="margin-top:10px">
+ ${L.map(d=>{const p=puzzle(d),D=S.days[d],f=D?D.found:[],sc=scoreOf(f),ri=rankIdx(p,sc);
+  return `<div class="arch"><button class="d" data-open="${d}" style="text-align:left"><b>${d===t?'Today':fmt(d)} <span class="sub">· No. ${puzNo(d)}</span></b><span class="l"><u>${p.center}</u>${p.outer.join('')}</span> <span>${f.length?`${f.length}/${p.answers.length} · ${sc} pts`:'not played'}</span></button>
+  ${f.length?`<span class="tag ${ri===7?'q':''}">${RANKS[ri]}</span>`:''}${d<t?`<button class="pill" data-ans="${d}" aria-label="Answers for ${fmt(d)}">Answers</button>`:''}</div>`}).join('')}</div></div>`;
+}
+
+/* ---------- render & events ---------- */
+function setPuzzle(d){cur=d;typed='';outer=[...puzzle(d).outer]}
+function render(){
+ $('#main').innerHTML=view==='play'?playView():view==='stats'?statsView():view==='profile'?profileView():archiveView();
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
+}
+function go(v){view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();$('#main').scrollTop=0}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.id==='scrim')return closeSheet();
+ const c=t.closest('button,g[data-l]');if(!c)return;
+ if(c.dataset.v){if(c.dataset.v==='play'&&view==='play'&&cur!==today())setPuzzle(today());return go(c.dataset.v)}
+ if(c.hasAttribute('data-close'))return closeSheet();
+ if(c.dataset.sort){sort=c.dataset.sort;return drawSheet()}
+ if(c.dataset.def)return openDef(c.dataset.def);
+ if(c.dataset.open){setPuzzle(c.dataset.open);return go('play')}
+ if(c.dataset.ans)return openSheet(answersSheet(c.dataset.ans));
+ switch(c.id){
+  case 'enter':return submit();
+  case 'shuf':return shuffle();
+  case 'strip':return openSheet(wordsSheet);
+  case 'hint':return openSheet(hintSheet);
+  case 'yest':return openSheet(answersSheet(addDays(today(),-1)));
+  case 'totoday':setPuzzle(today());return render();
+  case 'rk':return go('profile');
+  case 'exp':{const code='BZ1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));const t=$('#code');t.value=code;t.select();
+   (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('Code copied'),()=>toast('Code is in the box: copy it'));return}
+  case 'imp':{try{const v=$('#code').value.trim();if(!v.startsWith('BZ1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
+   let n=0;for(const[d,x]of Object.entries(o.days||{})){const D=day(d);for(const w of x.found||[])if(!D.found.includes(w)){D.found.push(w);n++}}
+   for(const[k,v2]of Object.entries(o.ach||{}))if(!S.ach[k]||v2<S.ach[k])S.ach[k]=v2;
+   save();checkAch();render();toast(`Loaded: ${n} new word${n===1?'':'s'}`)}catch(_){toast("That code didn't work")}return}
+ }
+});
+/* taps: register on finger-down, nearest circle wins, so fast taps never get lost */
+document.addEventListener('pointerdown',e=>{
+ const h=e.target.closest&&e.target.closest('#hive');
+ if(h){e.preventDefault();
+  const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(h.getScreenCTM().inverse());
+  let best=null,bd=1e9;h.querySelectorAll('g[data-l]').forEach(g=>{const m=g.transform.baseVal.consolidate().matrix,d=(m.e-pt.x)**2+(m.f-pt.y)**2;if(d<bd){bd=d;best=g}});
+  if(best&&bd<70*70){typed+=best.dataset.l;drawEntry();if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+   best.classList.add('hit');setTimeout(()=>best.classList.remove('hit'),110)}
+  return}
+ const d=e.target.closest&&e.target.closest('#del');
+ if(d){e.preventDefault();typed=typed.slice(0,-1);drawEntry()}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&stack.length)return closeSheet();
+ if(stack.length||view!=='play'||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key===' '){e.preventDefault();return shuffle()}
+ if(e.key==='Enter'||e.key==='Backspace'||/^[a-z]$/i.test(e.key)){e.preventDefault();key(e.key)}
+});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['play','archive','stats','profile'].includes(v)&&v!==view)go(v)});
+/* a new day may arrive while the app sits open */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='play'&&cur<today()&&!typed){const was=cur;setPuzzle(today());if(was!==cur)render()}});
+
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
+fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(w=>{
+ WORDS=w;MASK=w.map(maskOf);
+ PANS=[...new Set(MASK.filter(m=>pop(m)===7))].sort((a,b)=>a-b);
+ setPuzzle(today());
+ const h=location.hash.slice(1);view=['play','archive','stats','profile'].includes(h)?h:'play';
+ render();
+}).catch(()=>{$('#main').innerHTML='<div class="view"><p class="note">The word list failed to load. Reload to try again.</p></div>'});
+}
+</script>
+</body>
+</html>
