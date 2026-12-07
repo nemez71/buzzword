@@ -17,7 +17,7 @@ BLOCK = set('''basz baszik baszás baszó fasz faszok faszt geci gecik kurva kur
 segg seggek seggel szar szarok szaros szarság szarságok buzi buzik buzis cigány cigányok nigger niggerek
 köcsög köcsögök ribanc ribancok kúrás dugás dugni hugy hugyozik fing fingik fingás pöcs pöcsök csöcs
 csöcsök anyád seggfej seggfejek faszfej faszfejek faszság geciség kefél kefélés ribi ribik kurvás
-faszi faszik baszd baszódj buzeráns szajha szajhák hiszek'''.split())
+faszi faszik baszd baszódj buzeráns szajha szajhák hiszek labdarugó elné'''.split())
 
 pkg, freqfile, out = sys.argv[1:4]
 SUB = {}
@@ -70,6 +70,14 @@ def verb_form(w):
     return False
 common = {w for w in common if not past_form(w)}
 
+# compounds the dictionary lists whose two halves are both common words (ártér, vízpart),
+# even when the compound itself is rare in the corpora
+def compound(w):
+    return any(w[:i] in bases and w[i:] in bases for i in range(2, len(w) - 1))
+compounds = {w for w in heads - common if (SUB.get(w, 0) >= 3 or zf(w) > 0) and compound(w)
+             and not past_form(w) and not verb_form(w)}
+common |= compounds
+
 words = {w for w in common if len(w) >= 4}
 
 # candidate plurals for each non-verb headword, the most used one wins
@@ -93,11 +101,32 @@ for s, cs in cands.items():
     best = max(cs, key=used)
     if used(best) >= 15 and len(best) >= 4: plurals.add(best); lemma[best] = s
 words |= plurals
-words = {w for w in words if w in plurals or w in verbs or not verb_form(w)}
+
+# verbs with a prefix (kitép, áttér, kiér, megold, elalszik): the dictionary leaves most out,
+# so build them from common verbs and keep the ones whose infinitive or own form people use
+PREFIXES = ('ki be le fel föl el meg át rá rá oda ide össze szét vissza alá fölé túl végig körül '
+            'keresztül agyon bele utána közbe abba újra haza félre hozzá neki elő hátra előre').split()
+all_verbs = set(verbs)
+for w in heads:
+    base = w[:-2] if w.endswith('ik') else w
+    if len(base) > 1 and not (base[-1] in VOW and len(base) > 2) and \
+       max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 20: all_verbs.add(w)
+prefixed = set()
+for v in all_verbs:
+    base = v[:-2] if v.endswith('ik') else v
+    for pf in set(PREFIXES):
+        f = pf + v
+        if f in words: continue
+        if max(SUB.get(pf + base + e, 0) for e in ('ni', 'ani', 'eni')) >= 3 or SUB.get(f, 0) >= 10:
+            prefixed.add(f)
+VULGAR = ('basz', 'baszik', 'cseszik', 'kúr', 'fingik', 'fing', 'hugyozik', 'szarik', 'szar', 'dug', 'kefél', 'pisál', 'hugyoz')
+prefixed = {f for f in prefixed if not any(f.endswith(v) and f[:-len(v)] in PREFIXES for v in VULGAR)}
+words |= prefixed
+words = {w for w in words if w in plurals or w in verbs or w in prefixed or not verb_form(w)}
 
 words = sorted((w for w in words if w not in BLOCK), key=lambda w: [ALPHA.index(c) for c in w])
 json.dump(words, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 keep = set(words)   # plural -> headword, so the dictionary links can open the right entry
 json.dump({p: l for p, l in sorted(lemma.items()) if p in keep and p not in common},
           open(out.replace('words.json', 'lemma.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
+print('compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
