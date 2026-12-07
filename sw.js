@@ -1,5 +1,5 @@
 /* Buzzword offline worker: keeps the app, the word list, the dictionary and the fonts on the phone. */
-const V='bz-v1';
+const V='bz-v2';
 const CORE=['./','index.html','words.json','manifest.webmanifest','icon-192.png','icon-512.png','fonts.css','fonts/11adc6349b.woff2','fonts/2a88366808.woff2'];
 const DEFS='abcdefghijklmnopqrstuvwxyz'.split('').map(c=>`defs/${c}.json`);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
