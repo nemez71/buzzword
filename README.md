@@ -1,6 +1,9 @@
 # Buzzword
 
-A daily seven-letter word hive. No ads, no premium nagging, works offline once loaded.
+A daily word hive in two languages. No ads, no premium nagging, works offline once loaded.
+
+- **English (Buzzword):** seven letters.
+- **Magyar (Zsongás):** nine letters, every accented vowel is its own letter (á ≠ a, ő ≠ ö), digraphs like *cs* and *sz* are just two letters. Switch on the Profile page; each language keeps its own progress.
 
 Play: https://nemez71.github.io/buzzword/
 
@@ -8,3 +11,5 @@ Play: https://nemez71.github.io/buzzword/
 - `words.json` is the answer list, `defs/` the built-in dictionary (WordNet).
 - `sw.js` + `manifest.webmanifest` make it installable and offline. Bump `V` in `sw.js` when `words.json` or `defs/` change.
 - `tools/` rebuilds the word list (ENABLE + wordfreq + WordNet filters).
+- `hu/words.json` is the Hungarian answer list: common headwords plus their plurals; `hu/lemma.json` maps each plural to its headword for the dictionary links (Wikiszótár, A magyar nyelv értelmező szótára, English Wiktionary).
+  Rebuild with `tools/mk_hu.py` from [Magyar Ispell](https://github.com/laszlonemeth/magyarispell) (npm `dictionary-hu`, GPL/LGPL/MPL), [wordfreq](https://github.com/rspeer/wordfreq) and the OpenSubtitles 2018 Hungarian list from [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0).

@@ -90,7 +90,7 @@ nav svg{width:24px;height:24px}
 .cols .ok::after{content:" ✓";color:var(--acc)}
 .lh{font-size:13px;font-weight:800;color:var(--mute);margin:18px 0 2px;letter-spacing:.04em}
 .lets{display:flex;gap:6px;margin:12px 0}
-.lets span{width:40px;height:40px;display:grid;place-items:center;font:600 20px Fredoka;text-transform:uppercase;background:var(--cell);border-radius:50%}
+.lets span{flex:0 1 40px;aspect-ratio:1;display:grid;place-items:center;font:600 20px Fredoka;text-transform:uppercase;background:var(--cell);border-radius:50%}
 .lets span:first-child{background:var(--sun);color:#11301d}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
@@ -180,7 +180,57 @@ textarea{width:100%;margin-top:10px;font:14px/1.4 ui-monospace,monospace;backgro
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const START='2026-11-01';
-const RANKS=['Beginner','Good Start','Moving Up','Solid','Great','Amazing','Genius','Queen Bee'];
+/* ---------- languages: English (7 letters) and Hungarian (9 letters, every accent its own letter) ---------- */
+const LANGS={
+ en:{alpha:'abcdefghijklmnopqrstuvwxyz',n:7,words:'words.json',key:'buzzword.v1',seed:'buzzword:',code:'BZ1:',
+  loc:'en-GB',minA:20,maxA:70,maxP:350,aim:40,logo:'Buzz<b>word</b>',title:'Buzzword',
+  ranks:['Beginner','Good Start','Moving Up','Solid','Great','Amazing','Genius','Queen Bee'],
+  praise:['Nice','Good','Lovely','Sweet','Buzzing'],days:'SMTWTFS'},
+ hu:{alpha:'aábcdeéfghiíjklmnoóöőprstuúüűvyz',n:9,words:'hu/words.json',key:'buzzword.hu.v1',seed:'zsongas:',code:'ZS1:',
+  loc:'hu-HU',minA:20,maxA:80,maxP:450,aim:45,logo:'Zson<b>gás</b>',title:'Zsongás',
+  ranks:['Kezdő','Jó kezdet','Halad','Stabil','Remek','Elképesztő','Zseniális','Méhkirálynő'],
+  praise:['Szép','Jó','Ügyes','Remek','Zsong'],days:'VHKSCPS'}};
+let LG='en';try{LG=localStorage.getItem('buzzword.lang')==='hu'?'hu':'en'}catch(_){}
+const C=LANGS[LG],N=C.n,RANKS=C.ranks;
+document.documentElement.lang=LG;document.title=C.title;
+/* interface text: en is the default, hu overrides */
+const TX={
+ play:['Play','Játék'],archive:['Archive','Archívum'],stats:['Stats','Statisztika'],profile:['Profile','Profil'],
+ yest:['Yesterday','Tegnap'],sndOn:['Sound on','Hang be'],sndOff:['Sound off','Hang ki'],
+ back:['‹ Back to today','‹ Vissza a mához'],playing:['playing','most:'],seeRanks:['See ranks','Rangok'],
+ words:['words','szó'],pts:['pts','pont'],pt:['pt','pont'],to:['to',''],conquered:['Hive conquered','A kaptár a tiéd'],
+ gather:['Your words will gather here','Itt gyűlnek majd a szavaid'],tap:['Tap the hive, or just type','Koppints, vagy gépelj'],
+ hint:['Hint','Súgó'],del:['Delete','Törlés'],shuf:['Shuffle','Keverés'],enter:['Enter','Mehet'],
+ short:['Too short','Túl rövid'],badL:['Bad letters','Nem jó betűk'],noC:['Missing centre letter','Hiányzik a középső betű'],
+ dup:['Already found','Már megvan'],notIn:['Not in word list','Nincs a listában'],
+ yours:['Your words','Szavaid'],of:['of','/'],found:['found','megtalálva'],pangram:['pangram','pangram'],pangrams:['pangrams','pangram'],
+ order:['Order found','Sorrendben'],tapDef:['Tap any word for its meaning.','Koppints egy szóra, és megnézheted, mit jelent.'],
+ nothing:['Nothing yet. The hive is patient.','Még semmi. A kaptár türelmes.'],
+ yAns:["Yesterday's answers",'Tegnapi megoldások'],ans:['Answers','Megoldások'],points:['points','pont'],
+ PANS:['PANGRAMS','PANGRAMOK'],PAN:['PANGRAM','PANGRAM'],LETTERS:['LETTERS','BETŰ'],
+ ansNote:['Every word opens its dictionary entry. Bold with a tick means you found it.','Minden szó megnyitja a szótári szócikkét. A pipás, félkövér szavakat megtaláltad.'],
+ opening:['Opening the dictionary…','Nyílik a szótár…'],stumped:['The offline dictionary is stumped on this one. The links below know more.',''],
+ formOf:['form of','alakja:'],
+ hints:['Hints','Súgó'],left:['left','van még'],toFind:['to find','hiányzik'],panFound:['pangram found','pangram megvan'],
+ pairs:['STARTING PAIRS','KEZDŐ BETŰPÁROK'],hintNote:["Numbers are words still to find. ✓ means that box is done, – means there's nothing there.",'A számok a még hiányzó szavak. ✓: az a rész kész, –: ott nincs semmi.'],
+ statsT:['Statistics','Statisztika'],statsSub:['How much of the dictionary you have bullied so far.','Eddig ennyit gyötörtél a szótárból.'],
+ overall:['OVERALL','ÖSSZESEN'],winsL:['wins · reached','győzelem ·'],winRate:['win rate','győzelmi arány'],
+ wf:['Words found','Megtalált szavak'],pp:['Puzzles played','Játszott rejtvények'],ts:['Total score','Összpontszám'],pf:['Pangrams found','Megtalált pangramok'],
+ streak:['STREAK','SOROZAT'],daysAt:['days at','nap mint'],cs:['Current streak','Jelenlegi sorozat'],ls:['Longest streak','Leghosszabb sorozat'],
+ skill:['SKILL','TUDÁS'],wpd:['Words per day','Szavak naponta'],l14:['Last 14 days','Utolsó 14 nap'],avg:['Average completion','Átlagos teljesítés'],
+ dist:['Rank distribution','Rangok megoszlása'],hist:['HISTORY','ELŐZMÉNYEK'],noHist:['No history yet. Every legend starts at Beginner.','Még nincs előzmény. Minden legenda Kezdőként indul.'],
+ today:['today','ma'],Today:['Today','Ma'],STREAK:['STREAK','SOROZAT'],BADGES:['BADGES','JELVÉNY'],RANKS:['RANKS','RANGOK'],
+ todayP:["Today's puzzle",'Mai rejtvény'],here:['YOU ARE HERE','ITT TARTASZ'],ranksNote:["Ranks are shares of the day's maximum score:",'A rangok a napi maximális pontszám arányai:'],
+ ACH:['ACHIEVEMENTS','JELVÉNYEK'],earned:['Earned','Megszerezve:'],badge:['Badge earned: ','Új jelvény: '],
+ move:['MOVE YOUR PROGRESS','ELŐREHALADÁS ÁTVITELE'],moveT:['Progress lives on this device. To carry it to another one, copy the code here and load it there. Found words are merged, nothing is lost.','Az előrehaladásod ezen az eszközön van. Másik eszközre úgy viheted át, hogy itt kimásolod a kódot, ott pedig betöltöd. A megtalált szavak összeadódnak, semmi sem vész el.'],
+ paste:['Paste a progress code here','Ide illeszd be a kódot'],copy:['Copy my code','Kód másolása'],load:['Load pasted code','Beillesztett kód betöltése'],
+ copied:['Code copied','Kód kimásolva'],inBox:['Code is in the box: copy it','A kód a mezőben van: másold ki'],loaded:['Loaded','Betöltve'],newW:['new word','új szó'],newWs:['new words','új szó'],bad:["That code didn't work",'Ez a kód nem működött'],
+ archT:['Archive','Archívum'],archSub:['Every puzzle since No. 1. Missed days still count.','Minden rejtvény az elsőtől. A kihagyott napok is játszhatók.'],notPlayed:['not played','nem játszott'],
+ fail:['The word list failed to load. Reload to try again.','A szólista nem töltődött be. Töltsd újra az oldalt.'],
+ lang:['LANGUAGE','NYELV'],langNote:['Each language keeps its own puzzles, stats and badges.','Mindkét nyelvnek saját rejtvényei, statisztikái és jelvényei vannak.'],
+ mean:['What it means','Mit jelent?'],lemma:['dictionary form','szótári alak'],huNote:['',"A jelentését a szótárak tudják. Ha nincs net, a szótár megvárja."]};
+const t=k=>{const v=TX[k];return v?(LG==='hu'&&v[1]!==''?v[1]:v[0]):k};
+const no=n=>LG==='hu'?`${n}. rejtvény`:`No. ${n}`;
 const PCT=[0,.03,.065,.13,.25,.40,.69,1];
 const HINTS=3;
 const ICON={
@@ -197,11 +247,11 @@ const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const today=()=>ds(new Date());
-const fmt=(s,o={weekday:'short',day:'numeric',month:'short'})=>pd(s).toLocaleDateString('en-GB',o);
+const fmt=(s,o={weekday:'short',day:'numeric',month:'short'})=>pd(s).toLocaleDateString(C.loc,o);
 const puzNo=s=>Math.round((pd(s)-pd(START))/864e5)+1;
 
 /* ---------- storage ---------- */
-const KEY='buzzword.v1';
+const KEY=C.key;
 let S={days:{},ach:{}};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -209,27 +259,30 @@ const day=d=>S.days[d]||(S.days[d]={found:[],hints:[]});
 
 /* ---------- puzzles ---------- */
 let WORDS=[],MASK=[],PANS=[];
-const bit=c=>1<<(c.charCodeAt(0)-97);
+const AI={};[...C.alpha].forEach((c,i)=>AI[c]=i);
+const bit=c=>1<<AI[c];
+const isLetter=c=>c.length===1&&AI[c.toLowerCase()]!==undefined;
+const byAlpha=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){if(a[i]!==b[i])return AI[a[i]]-AI[b[i]]}return a.length-b.length};
 const maskOf=w=>{let m=0;for(const c of w)m|=bit(c);return m};
 const pop=m=>{let n=0;while(m){m&=m-1;n++}return n};
-const isPan=w=>pop(maskOf(w))===7;
-const pts=w=>(w.length===4?1:w.length)+(isPan(w)?7:0);
+const isPan=w=>pop(maskOf(w))===N;
+const pts=w=>(w.length===4?1:w.length)+(isPan(w)?N:0);
 function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
  let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cache={};
 function puzzle(d){
  if(cache[d])return cache[d];
- const r=rng('buzzword:'+d);
+ const r=rng(C.seed+d);
  let best=null;
  for(let k=0;k<400;k++){
   const m=PANS[Math.floor(r()*PANS.length)];
-  const L=[];for(let i=0;i<26;i++)if(m>>i&1)L.push(String.fromCharCode(97+i));
-  const c=L[Math.floor(r()*7)],cb=bit(c);
+  const L=[];for(let i=0;i<C.alpha.length;i++)if(m>>i&1)L.push(C.alpha[i]);
+  const c=L[Math.floor(r()*N)],cb=bit(c);
   const ans=[];for(let i=0;i<WORDS.length;i++){const wm=MASK[i];if((wm&cb)&&!(wm&~m))ans.push(WORDS[i])}
   const max=ans.reduce((a,w)=>a+pts(w),0);
   const p={date:d,center:c,outer:L.filter(x=>x!==c),answers:ans,max,pans:ans.filter(isPan)};
-  if(ans.length>=20&&ans.length<=70&&max<=350){best=p;break}
-  if(!best||Math.abs(ans.length-40)<Math.abs(best.answers.length-40))best=p;
+  if(ans.length>=C.minA&&ans.length<=C.maxA&&max<=C.maxP){best=p;break}
+  if(!best||Math.abs(ans.length-C.aim)<Math.abs(best.answers.length-C.aim))best=p;
  }
  best.thr=PCT.map(x=>Math.round(x*best.max));
  return cache[d]=best;
@@ -263,56 +316,57 @@ function play(n){if(S.mute)return;try{SND[n]()}catch(_){}}
 const SPK=m=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/>${m?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>'}</svg>`;
 
 /* ---------- play view ---------- */
+const HV=N===9?{R:40,D:113,V:157}:{R:44,D:96,V:145};
 function hiveSVG(p){
- const R=44,D=2*R+8,pos=[[0,0]];
- for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180;pos.push([D*Math.cos(a),D*Math.sin(a)])}
+ const{R,D,V}=HV,k=N-1,pos=[[0,0]];
+ for(let i=0;i<k;i++){const a=(-90+360/k*i)*Math.PI/180;pos.push([D*Math.cos(a),D*Math.sin(a)])}
  const L=[p.center,...outer];
- return `<svg id="hive" viewBox="-145 -145 290 290" role="group" aria-label="Letter hive">${L.map((l,i)=>`<g class="${i?'':'c'}" data-l="${l}" transform="translate(${pos[i][0].toFixed(1)},${pos[i][1].toFixed(1)})" role="button" aria-label="${l}"><circle r="${R}"/><text>${l}</text></g>`).join('')}</svg>`;
+ return `<svg id="hive" viewBox="${-V} ${-V} ${2*V} ${2*V}" role="group" aria-label="Letter hive">${L.map((l,i)=>`<g class="${i?'':'c'}" data-l="${l}" transform="translate(${pos[i][0].toFixed(1)},${pos[i][1].toFixed(1)})" role="button" aria-label="${l}"><circle r="${R}"/><text>${l}</text></g>`).join('')}</svg>`;
 }
 function entryHTML(){
  const p=P();
- if(!typed)return '<span class="ph">Tap the hive, or just type</span><span class="caret"></span>';
+ if(!typed)return `<span class="ph">${t('tap')}</span><span class="caret"></span>`;
  return [...typed].map(c=>`<span class="${c===p.center?'c':p.outer.includes(c)?'':'x'}">${esc(c)}</span>`).join('')+'<span class="caret"></span>';
 }
 function playView(){
  const p=P(),D=day(cur),sc=scoreOf(D.found),ri=rankIdx(p,sc),isT=cur===today();
  const recent=[...D.found].reverse();
  return `<div class="view">
- <div class="top"><div class="logo f"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--acc)"/><circle cx="19" cy="5" r="3.2" fill="var(--sun)"/><path d="M8.2 7.5h5.2a2.4 2.4 0 010 4.8 2.6 2.6 0 010 5.2H8.2z" fill="none" stroke="#fff" stroke-width="2"/></svg><span>Buzz<b>word</b></span></div>
- <button class="pill" id="mute" aria-label="${S.mute?'Sound off':'Sound on'}" style="padding:8px 11px">${SPK(S.mute)}</button><button class="pill" id="yest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Yesterday</button></div>
- ${isT?'':`<button class="back" id="totoday">‹ Back to today · <span style="color:var(--mute);font-weight:600">&nbsp;playing ${fmt(cur)}</span></button>`}
- <button class="rank" id="rk" style="width:100%;text-align:left" aria-label="See ranks"><h2>${RANKS[ri]}</h2><span class="cnt"><b>${D.found.length}</b> / ${p.answers.length} words · ${sc} pts</span></button>
+ <div class="top"><div class="logo f"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--acc)"/><circle cx="19" cy="5" r="3.2" fill="var(--sun)"/><path d="${LG==='hu'?'M8 7.5h8l-8 9.5h8':'M8.2 7.5h5.2a2.4 2.4 0 010 4.8 2.6 2.6 0 010 5.2H8.2z'}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>${C.logo}</span></div>
+ <button class="pill" id="mute" aria-label="${t(S.mute?'sndOff':'sndOn')}" style="padding:8px 11px">${SPK(S.mute)}</button><button class="pill" id="yest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${t('yest')}</button></div>
+ ${isT?'':`<button class="back" id="totoday">${t('back')} · <span style="color:var(--mute);font-weight:600">&nbsp;${t('playing')} ${fmt(cur)}</span></button>`}
+ <button class="rank" id="rk" style="width:100%;text-align:left" aria-label="${t('seeRanks')}"><h2>${RANKS[ri]}</h2><span class="cnt"><b>${D.found.length}</b> / ${p.answers.length} ${t('words')} · ${sc} ${t('pts')}</span></button>
  <div class="bar"><i style="width:${Math.min(100,sc/p.max*100)}%"></i>${p.thr.slice(1,-1).map(t=>`<u style="left:${t/p.max*100}%"></u>`).join('')}</div>
- <div class="barl"><span>${ri<7?`${p.thr[ri+1]-sc} pt${p.thr[ri+1]-sc===1?'':'s'} to ${RANKS[ri+1]}`:'Hive conquered'}</span><span>QUEEN BEE · ${p.max}</span></div>
- <button class="strip" id="strip">${recent.length?`<span class="w">${recent.slice(0,6).map(w=>`<span class="chip ${isPan(w)?'p':''}">${esc(w)}</span>`).join('')}</span>`:'<span class="e">Your words will gather here</span>'}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+ <div class="barl"><span>${ri<7?(LG==='hu'?`még ${p.thr[ri+1]-sc} pont: ${RANKS[ri+1]}`:`${p.thr[ri+1]-sc} pt${p.thr[ri+1]-sc===1?'':'s'} to ${RANKS[ri+1]}`):t('conquered')}</span><span>${RANKS[7].toLocaleUpperCase(C.loc)} · ${p.max}</span></div>
+ <button class="strip" id="strip">${recent.length?`<span class="w">${recent.slice(0,6).map(w=>`<span class="chip ${isPan(w)?'p':''}">${esc(w)}</span>`).join('')}</span>`:`<span class="e">${t('gather')}</span>`}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
  <div class="entry" id="entry">${entryHTML()}</div>
  ${hiveSVG(p)}
  <div class="ctl">
-  <button class="rb" id="hint" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></button>
-  <button class="rb" id="del" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 5H8l-6 7 6 7h13zM17 9l-6 6M11 9l6 6"/></svg></button>
-  <button class="rb" id="shuf" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
-  <button class="enter" id="enter">Enter</button>
+  <button class="rb" id="hint" aria-label="${t('hint')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></button>
+  <button class="rb" id="del" aria-label="${t('del')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 5H8l-6 7 6 7h13zM17 9l-6 6M11 9l6 6"/></svg></button>
+  <button class="rb" id="shuf" aria-label="${t('shuf')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+  <button class="enter" id="enter">${t('enter')}</button>
  </div></div>`;
 }
 function drawEntry(){const e=$('#entry');if(e)e.innerHTML=entryHTML()}
 function submit(){
  const p=P(),D=day(cur),w=typed;
- const bad=m=>{play(m==='Already found'?'dup':'wrong');toast(m);const e=$('#entry');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');setTimeout(()=>{typed='';drawEntry()},450)};
+ const bad=k=>{play(k==='dup'?'dup':'wrong');toast(t(k));const e=$('#entry');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');setTimeout(()=>{typed='';drawEntry()},450)};
  if(!w)return;
- if(w.length<4)return bad('Too short');
- if([...w].some(c=>c!==p.center&&!p.outer.includes(c)))return bad('Bad letters');
- if(!w.includes(p.center))return bad('Missing centre letter');
- if(D.found.includes(w))return bad('Already found');
- if(!p.answers.includes(w))return bad('Not in word list');
+ if(w.length<4)return bad('short');
+ if([...w].some(c=>c!==p.center&&!p.outer.includes(c)))return bad('badL');
+ if(!w.includes(p.center))return bad('noC');
+ if(D.found.includes(w))return bad('dup');
+ if(!p.answers.includes(w))return bad('notIn');
  const before=rankIdx(p,scoreOf(D.found));
  D.found.push(w);D.last=Date.now();save();
  const sc=scoreOf(D.found),after=rankIdx(p,sc),g=pts(w);
  play(isPan(w)?'pangram':after>before?'rank':'good');
- toast(isPan(w)?`Pangram! +${g}`:after>before?`${RANKS[after]}! +${g}`:`${['Nice','Good','Lovely','Sweet','Buzzing'][g%5]} +${g}`);
+ toast(isPan(w)?`Pangram! +${g}`:after>before?`${RANKS[after]}! +${g}`:`${C.praise[g%5]} +${g}`);
  checkAch();typed='';render();
 }
-function key(c){if(c==='Enter')return submit();if(c==='Backspace'||/^[a-z]$/i.test(c))play('tap');if(c==='Backspace'){typed=typed.slice(0,-1);return drawEntry()}
- if(/^[a-z]$/i.test(c)&&typed.length<19){typed+=c.toLowerCase();drawEntry()}}
+function key(c){if(c==='Enter')return submit();if(c==='Backspace'||isLetter(c))play('tap');if(c==='Backspace'){typed=typed.slice(0,-1);return drawEntry()}
+ if(isLetter(c)&&typed.length<19){typed+=c.toLowerCase();drawEntry()}}
 function shuffle(){for(let i=outer.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[outer[i],outer[j]]=[outer[j],outer[i]]}const h=$('#hive');if(h)h.outerHTML=hiveSVG(P())}
 
 /* ---------- sheets ---------- */
@@ -324,43 +378,49 @@ function drawSheet(){const s=$('#sheets');if(!stack.length){s.innerHTML='';retur
 const head=(t,sub)=>`<div class="sh"><div><h2>${t}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><button class="xb" data-close aria-label="Close">${ICON.x}</button></div>`;
 
 function wordsSheet(){
- const p=P(),D=day(cur);let L=[...D.found];if(sort==='az')L.sort();
+ const p=P(),D=day(cur);let L=[...D.found];if(sort==='az')L.sort(byAlpha);
  const np=D.found.filter(isPan).length;
- return head('Your words',`${D.found.length} of ${p.answers.length} found · ${np} pangram${np===1?'':'s'}`)+
- `<div class="seg"><button data-sort="found" aria-pressed="${sort==='found'}">Order found</button><button data-sort="az" aria-pressed="${sort==='az'}">A → Z</button></div>`+
- (L.length?`<div class="cols">${L.map(w=>`<button data-def="${esc(w)}" class="${isPan(w)?'p':''}">${esc(w)}</button>`).join('')}</div><p class="note">Tap any word for its meaning.</p>`:'<p class="note">Nothing yet. The hive is patient.</p>');
+ return head(t('yours'),`${D.found.length} ${t('of')} ${p.answers.length} ${t('found')} · ${np} ${t(np===1?'pangram':'pangrams')}`)+
+ `<div class="seg"><button data-sort="found" aria-pressed="${sort==='found'}">${t('order')}</button><button data-sort="az" aria-pressed="${sort==='az'}">A → Z</button></div>`+
+ (L.length?`<div class="cols">${L.map(w=>`<button data-def="${esc(w)}" class="${isPan(w)?'p':''}">${esc(w)}</button>`).join('')}</div><p class="note">${t('tapDef')}</p>`:`<p class="note">${t('nothing')}</p>`);
 }
 function answersSheet(d){return()=>{
  const p=puzzle(d),D=S.days[d]||{found:[]},f=new Set(D.found);
  const by={};p.answers.forEach(w=>(by[w.length]=by[w.length]||[]).push(w));
  const myPts=scoreOf(D.found);
- return head(d===addDays(today(),-1)?"Yesterday's answers":'Answers',fmt(d,{weekday:'long',day:'numeric',month:'long'})+` · No. ${puzNo(d)}`)+
+ return head(t(d===addDays(today(),-1)?'yAns':'ans'),fmt(d,{weekday:'long',day:'numeric',month:'long'})+` · ${no(puzNo(d))}`)+
  `<div class="lets">${[p.center,...p.outer].map(l=>`<span>${l}</span>`).join('')}</div>
- <div class="tiles"><div class="tile"><b>${p.answers.length}</b><span>words</span></div><div class="tile"><b>${p.max}</b><span>points</span></div><div class="tile"><b>${D.found.length}</b><span>found · ${myPts} pts</span></div></div>
- <div class="lh">PANGRAM${p.pans.length>1?'S':''}</div><div class="panrow">${p.pans.map(w=>`<button data-def="${w}">${f.has(w)?'✓ ':''}${w}</button>`).join('')}</div>
- ${Object.keys(by).sort((a,b)=>a-b).map(n=>`<div class="lh">${n} LETTERS · ${by[n].length}</div><div class="cols">${by[n].sort().map(w=>`<button data-def="${w}" class="${f.has(w)?'ok':'m'} ${isPan(w)?'p':''}">${w}</button>`).join('')}</div>`).join('')}
- <p class="note">Every word opens its dictionary entry. Bold with a tick means you found it.</p>`}}
+ <div class="tiles"><div class="tile"><b>${p.answers.length}</b><span>${t('words')}</span></div><div class="tile"><b>${p.max}</b><span>${t('points')}</span></div><div class="tile"><b>${D.found.length}</b><span>${t('found')} · ${myPts} ${t('pts')}</span></div></div>
+ <div class="lh">${t(p.pans.length>1?'PANS':'PAN')}</div><div class="panrow">${p.pans.map(w=>`<button data-def="${w}">${f.has(w)?'✓ ':''}${w}</button>`).join('')}</div>
+ ${Object.keys(by).sort((a,b)=>a-b).map(n=>`<div class="lh">${n} ${t('LETTERS')} · ${by[n].length}</div><div class="cols">${by[n].sort(byAlpha).map(w=>`<button data-def="${w}" class="${f.has(w)?'ok':'m'} ${isPan(w)?'p':''}">${w}</button>`).join('')}</div>`).join('')}
+ <p class="note">${t('ansNote')}</p>`}}
 const DEFS={},DLD={};
+let LEM=null;const loadLem=()=>LEM?Promise.resolve():fetch('hu/lemma.json').then(r=>r.json()).then(j=>{LEM=j}).catch(()=>{LEM={}});
 const DL={};const loadDefs=w=>DL[w[0]]||(DL[w[0]]=fetch('defs/'+w[0]+'.json').then(r=>r.json()).then(j=>Object.assign(DEFS,j)).catch(()=>{}).finally(()=>{DLD[w[0]]=1}));
-function defSheet(w){return()=>{
+function defSheetHu(w){return()=>{
+ const l=LEM&&LEM[w]||w,U=encodeURIComponent,up=l.toLocaleUpperCase('hu-HU');
+ const body=!LEM?`<p class="note">${t('opening')}</p>`:`${l!==w?`<p><em>${t('lemma')}:</em> <b style="text-transform:capitalize">${esc(l)}</b></p>`:''}<p class="note" style="margin-top:6px">${t('huNote')}</p>`;
+ return `<div class="def">${head(esc(w),`${pts(w)} ${t('points')}${isPan(w)?' · pangram':''}`)}${body}
+ <div class="links"><a class="pill" href="https://hu.wiktionary.org/wiki/${U(l)}" target="_blank" rel="noopener">Wikiszótár ↗</a><a class="pill" href="https://ertelmezo.oszk.hu/szotar.php?szo=${U(up)}&offset=0&kezdobetu=${U(up[0])}" target="_blank" rel="noopener">Értelmező szótár ↗</a><a class="pill" href="https://en.wiktionary.org/wiki/${U(l)}#Hungarian" target="_blank" rel="noopener">Wiktionary (angolul) ↗</a></div></div>`}}
+function defSheet(w){if(LG==='hu')return defSheetHu(w);return()=>{
  const body=!DLD[w[0]]?'<p class="note">Opening the dictionary…</p>':DEFS[w]?`<ol>${DEFS[w].map(([pos,d,b])=>`<li><em>${pos}${b?` · form of ${esc(b)}`:''}</em><br>${esc(d)}</li>`).join('')}</ol>`:'<p class="note">The offline dictionary is stumped on this one. The links below know more.</p>';
  const u=encodeURIComponent(w);
  return `<div class="def">${head(esc(w),`${pts(w)} point${pts(w)>1?'s':''}${isPan(w)?' · pangram':''}`)}${body}
  <div class="links"><a class="pill" href="https://en.wiktionary.org/wiki/${u}#English" target="_blank" rel="noopener">Wiktionary ↗</a><a class="pill" href="https://www.merriam-webster.com/dictionary/${u}" target="_blank" rel="noopener">Merriam-Webster ↗</a><a class="pill" href="https://dictionary.cambridge.org/dictionary/english/${u}" target="_blank" rel="noopener">Cambridge ↗</a></div></div>`}}
-function openDef(w){openSheet(defSheet(w));if(!DLD[w[0]])loadDefs(w).then(drawSheet)}
+function openDef(w){openSheet(defSheet(w));if(LG==='hu'){if(!LEM)loadLem().then(drawSheet)}else if(!DLD[w[0]])loadDefs(w).then(drawSheet)}
 function hintSheet(){
  const p=P(),f=new Set(day(cur).found);
  const left=p.answers.filter(w=>!f.has(w)),pl=p.pans.filter(w=>!f.has(w)).length;
  const lens=[...new Set(p.answers.map(w=>w.length))].sort((a,b)=>a-b);
- const firsts=[...new Set(p.answers.map(w=>w[0]))].sort();
+ const firsts=[...new Set(p.answers.map(w=>w[0]))].sort(byAlpha);
  const cell=(all,rem)=>!all?'<td class="z">–</td>':!rem?'<td class="ok">✓</td>':`<td class="n">${rem}</td>`;
  const grid=`<div class="scroll"><table class="hg"><thead><tr><th></th>${lens.map(n=>`<th>${n}</th>`).join('')}<th>Σ</th></tr></thead><tbody>${firsts.map(c=>{
   const A=p.answers.filter(w=>w[0]===c),Rm=A.filter(w=>!f.has(w));
   return `<tr><th class="${Rm.length?'on':''}">${c}</th>${lens.map(n=>cell(A.filter(w=>w.length===n).length,Rm.filter(w=>w.length===n).length)).join('')}${cell(A.length,Rm.length)}</tr>`}).join('')}</tbody></table></div>`;
  const pairs={};p.answers.forEach(w=>{const k=w.slice(0,2);(pairs[k]=pairs[k]||[0,0])[0]++;if(!f.has(w))pairs[k][1]++});
- return head('Hints',`${left.length} word${left.length===1?'':'s'} left · ${pl?`${pl} pangram${pl>1?'s':''} to find`:'pangram found'}`)+grid+
- `<div class="lh">STARTING PAIRS</div><div class="pairs">${Object.keys(pairs).sort().map(k=>`<span class="${pairs[k][1]?'':'ok'}">${k} <b>${pairs[k][1]||'✓'}</b></span>`).join('')}</div>
- <p class="note">Numbers are words still to find. ✓ means that box is done, – means there's nothing there.</p>`;
+ return head(t('hints'),(LG==='hu'?`még ${left.length} szó · ${pl?`${pl} pangram hiányzik`:'pangram megvan'}`:`${left.length} word${left.length===1?'':'s'} left · ${pl?`${pl} pangram${pl>1?'s':''} to find`:'pangram found'}`))+grid+
+ `<div class="lh">${t('pairs')}</div><div class="pairs">${Object.keys(pairs).sort(byAlpha).map(k=>`<span class="${pairs[k][1]?'':'ok'}">${k} <b>${pairs[k][1]||'✓'}</b></span>`).join('')}</div>
+ <p class="note">${t('hintNote')}</p>`;
 }
 /* ---------- derived stats ---------- */
 function allDays(){return Object.keys(S.days).filter(d=>S.days[d].found.length).sort()}
@@ -377,14 +437,14 @@ function stats(){
   geniusPlus:I.filter(x=>x.ri>=6).length,
   avg:I.length?I.reduce((a,x)=>a+x.sc/x.p.max,0)/I.length:0,avgPts:I.length?Math.round(I.reduce((a,x)=>a+x.sc,0)/I.length):0}
 }
-const ACH=[
- {id:'pan',n:'First Pangram',t:'Find your first pangram',ic:'star',v:s=>[s.pans,1]},
- {id:'s7',n:'7-Day Streak',t:'Reach Queen Bee 7 days in a row',ic:'fire',v:s=>[s.longest,7]},
- {id:'s30',n:'30-Day Streak',t:'Reach Queen Bee 30 days in a row',ic:'fire',v:s=>[s.longest,30]},
- {id:'wm',n:'Word Master',t:'Find 1,000 words in total',ic:'book',v:s=>[s.words,1000]},
- {id:'pe',n:'Puzzle Expert',t:'Reach Genius 25 times',ic:'target',v:s=>[s.geniusPlus,25]},
- {id:'lg',n:'Legend',t:'Reach Queen Bee 50 times',ic:'crown',v:s=>[s.wins,50]}];
-function checkAch(){const s=stats();let ch=0;ACH.forEach(a=>{const[v,m]=a.v(s);if(v>=m&&!S.ach[a.id]){S.ach[a.id]=today();ch=1;setTimeout(()=>toast('Badge earned: '+a.n),1400)}});if(ch)save()}
+const ACH=(LG==='hu'?[
+ ['Első pangram','Találd meg az első pangramot'],['7 napos sorozat','Légy Méhkirálynő 7 napig egymás után'],['30 napos sorozat','Légy Méhkirálynő 30 napig egymás után'],
+ ['Szómester','Találj összesen 1000 szót'],['Rejtvényszakértő','Érd el 25-ször a Zseniális rangot'],['Legenda','Légy 50-szer Méhkirálynő']]:[
+ ['First Pangram','Find your first pangram'],['7-Day Streak','Reach Queen Bee 7 days in a row'],['30-Day Streak','Reach Queen Bee 30 days in a row'],
+ ['Word Master','Find 1,000 words in total'],['Puzzle Expert','Reach Genius 25 times'],['Legend','Reach Queen Bee 50 times']]).map(([n,tx],i)=>Object.assign({n,t:tx},[
+ {id:'pan',ic:'star',v:s=>[s.pans,1]},{id:'s7',ic:'fire',v:s=>[s.longest,7]},{id:'s30',ic:'fire',v:s=>[s.longest,30]},
+ {id:'wm',ic:'book',v:s=>[s.words,1000]},{id:'pe',ic:'target',v:s=>[s.geniusPlus,25]},{id:'lg',ic:'crown',v:s=>[s.wins,50]}][i]));
+function checkAch(){const s=stats();let ch=0;ACH.forEach(a=>{const[v,m]=a.v(s);if(v>=m&&!S.ach[a.id]){S.ach[a.id]=today();ch=1;setTimeout(()=>toast(t('badge')+a.n),1400)}});if(ch)save()}
 
 /* ---------- other views ---------- */
 function statsView(){
@@ -392,47 +452,50 @@ function statsView(){
  const days=Array.from({length:14},(_,i)=>addDays(today(),i-13));
  const wc=days.map(d=>S.days[d]?S.days[d].found.length:0),mx=Math.max(1,...wc);
  const dist=[7,6,5,4,3,2].map(i=>[RANKS[i],s.I.filter(x=>x.ri===i).length]),dm=Math.max(1,...dist.map(x=>x[1]));
- const C=2*Math.PI*40,pc=Math.round(s.avg*100);
- return `<div class="view"><h1 class="ph1">Statistics</h1><div class="sub">How much of the dictionary you have bullied so far.</div>
- <div class="sec">OVERALL</div>
- <div class="hero"><span>${ICON.crown}</span><div><b>${s.wins}</b><div>wins · reached Queen Bee</div></div><div class="r"><b class="f">${n?Math.round(s.wins/n*100):0}%</b><div>win rate</div></div></div>
- <div class="g2"><div class="card"><b>${s.words.toLocaleString('en')}</b><span>Words found</span></div><div class="card"><b>${n}</b><span>Puzzles played</span></div>
- <div class="card"><b>${s.score.toLocaleString('en')}</b><span>Total score</span></div><div class="card"><b>${s.pans}</b><span>Pangrams found</span></div></div>
- <div class="sec">STREAK <span>days at Queen Bee</span></div>
- <div class="g2"><div class="card"><b>${s.cur}</b><span>Current streak</span></div><div class="card"><b>${s.longest}</b><span>Longest streak</span></div></div>
- <div class="sec">SKILL</div>
- <div class="card"><div style="display:flex;justify-content:space-between"><h3>Words per day</h3><span class="sub">Last 14 days</span></div>
- <div class="chart">${days.map((d,i)=>`<div class="${i===13?'t':''}" title="${fmt(d)}: ${wc[i]}"><i style="height:${wc[i]/mx*100}%"></i><span>${'SMTWTFS'[pd(d).getDay()]}</span></div>`).join('')}</div></div>
- <div class="card ring" style="margin-top:10px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C*s.avg} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="50" text-anchor="middle" dominant-baseline="central" style="font:600 22px Fredoka;fill:var(--ink)">${pc}%</text></svg>
- <div><h3>Average completion</h3><div class="sub">${n?`You finish about ${pc}% of each puzzle, averaging ${s.avgPts} points a day.`:'Play a puzzle and this ring starts filling.'}</div></div></div>
- <div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><h3>Rank distribution</h3><span class="sub">${s.geniusPlus} Genius+</span></div>
+ const CIRC=2*Math.PI*40,pc=Math.round(s.avg*100);
+ return `<div class="view"><h1 class="ph1">${t('statsT')}</h1><div class="sub">${t('statsSub')}</div>
+ <div class="sec">${t('overall')}</div>
+ <div class="hero"><span>${ICON.crown}</span><div><b>${s.wins}</b><div>${t('winsL')} ${RANKS[7]}</div></div><div class="r"><b class="f">${n?Math.round(s.wins/n*100):0}%</b><div>${t('winRate')}</div></div></div>
+ <div class="g2"><div class="card"><b>${s.words.toLocaleString(C.loc)}</b><span>${t('wf')}</span></div><div class="card"><b>${n}</b><span>${t('pp')}</span></div>
+ <div class="card"><b>${s.score.toLocaleString(C.loc)}</b><span>${t('ts')}</span></div><div class="card"><b>${s.pans}</b><span>${t('pf')}</span></div></div>
+ <div class="sec">${t('streak')} <span>${t('daysAt')} ${RANKS[7]}</span></div>
+ <div class="g2"><div class="card"><b>${s.cur}</b><span>${t('cs')}</span></div><div class="card"><b>${s.longest}</b><span>${t('ls')}</span></div></div>
+ <div class="sec">${t('skill')}</div>
+ <div class="card"><div style="display:flex;justify-content:space-between"><h3>${t('wpd')}</h3><span class="sub">${t('l14')}</span></div>
+ <div class="chart">${days.map((d,i)=>`<div class="${i===13?'t':''}" title="${fmt(d)}: ${wc[i]}"><i style="height:${wc[i]/mx*100}%"></i><span>${C.days[pd(d).getDay()]}</span></div>`).join('')}</div></div>
+ <div class="card ring" style="margin-top:10px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${CIRC*s.avg} ${CIRC}" transform="rotate(-90 50 50)"/><text x="50" y="50" text-anchor="middle" dominant-baseline="central" style="font:600 22px Fredoka;fill:var(--ink)">${pc}%</text></svg>
+ <div><h3>${t('avg')}</h3><div class="sub">${n?(LG==='hu'?`Átlagosan a rejtvények ${pc}%-át oldod meg, napi ${s.avgPts} ponttal.`:`You finish about ${pc}% of each puzzle, averaging ${s.avgPts} points a day.`):(LG==='hu'?'Játssz egy rejtvényt, és a kör telni kezd.':'Play a puzzle and this ring starts filling.')}</div></div></div>
+ <div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><h3>${t('dist')}</h3><span class="sub">${s.geniusPlus} ${RANKS[6]}+</span></div>
  <div class="dist">${dist.map(([r,c])=>`<span>${r}</span><i><u style="width:${c/dm*100}%"></u></i><b>${c}</b>`).join('')}</div></div>
- <div class="sec">HISTORY</div>
- ${n?`<div class="card hist">${[...s.I].reverse().slice(0,30).map(x=>`<span>${fmt(x.d)}</span><span class="sub">${x.f.length} words · ${x.sc} pts</span><span class="tag ${x.ri===7?'q':''}">${RANKS[x.ri]}</span>`).join('')}</div>`:'<p class="note">No history yet. Every legend starts at Beginner.</p>'}
+ <div class="sec">${t('hist')}</div>
+ ${n?`<div class="card hist">${[...s.I].reverse().slice(0,30).map(x=>`<span>${fmt(x.d)}</span><span class="sub">${x.f.length} ${t('words')} · ${x.sc} ${t('pts')}</span><span class="tag ${x.ri===7?'q':''}">${RANKS[x.ri]}</span>`).join('')}</div>`:`<p class="note">${t('noHist')}</p>`}
  </div>`;
 }
 function profileView(){
  const p=puzzle(today()),D=day(today()),sc=scoreOf(D.found),ri=rankIdx(p,sc),s=stats();
  const earned=ACH.filter(a=>S.ach[a.id]).length;
- return `<div class="view"><div style="text-align:center;margin-top:8px"><span class="pill"><span style="color:var(--acc)">●</span> ${RANKS[ri]} · today</span></div>
- <div class="statrow"><div><b>${s.cur}</b><span>STREAK</span></div><div><b>${s.geniusPlus}</b><span>GENIUS+</span></div><div><b>${earned}/6</b><span>BADGES</span></div></div>
- <div class="sec">RANKS <span>Today's puzzle · ${sc} pts</span></div>
- <div class="card ranks">${RANKS.map((r,i)=>`<div class="rw ${i<ri?'done':i===ri?'here':''}"><span class="n">${i<ri?'✓':i+1}</span><span class="nm ${i>ri?'no':''}">${r}</span><em>${i===ri?'YOU ARE HERE':p.thr[i]+' pts'}</em></div>`).join('')}</div>
- <p class="note">Ranks are shares of the day's maximum score: ${PCT.map((x,i)=>`${RANKS[i]} ${Math.round(x*1000)/10}%`).join(', ')}.</p>
- <div class="sec">ACHIEVEMENTS <span style="color:var(--acc)">${earned} of 6</span></div>
+ return `<div class="view"><div style="text-align:center;margin-top:8px"><span class="pill"><span style="color:var(--acc)">●</span> ${RANKS[ri]} · ${t('today')}</span></div>
+ <div class="statrow"><div><b>${s.cur}</b><span>${t('STREAK')}</span></div><div><b>${s.geniusPlus}</b><span>${RANKS[6].toLocaleUpperCase(C.loc)}+</span></div><div><b>${earned}/6</b><span>${t('BADGES')}</span></div></div>
+ <div class="sec">${t('RANKS')} <span>${t('todayP')} · ${sc} ${t('pts')}</span></div>
+ <div class="card ranks">${RANKS.map((r,i)=>`<div class="rw ${i<ri?'done':i===ri?'here':''}"><span class="n">${i<ri?'✓':i+1}</span><span class="nm ${i>ri?'no':''}">${r}</span><em>${i===ri?t('here'):p.thr[i]+' '+t('pts')}</em></div>`).join('')}</div>
+ <p class="note">${t('ranksNote')} ${PCT.map((x,i)=>`${RANKS[i]} ${Math.round(x*1000)/10}%`).join(', ')}.</p>
+ <div class="sec">${t('ACH')} <span style="color:var(--acc)">${earned} / 6</span></div>
  <div class="badges">${ACH.map(a=>{const[v,m]=a.v(s),e=S.ach[a.id],pc=Math.min(100,Math.round(v/m*100));
-  return `<div class="badge ${e?'':'lock'}"><div class="ic">${ICON[a.ic]}</div><h3>${a.n}</h3><p>${a.t}</p>${e?`<small>Earned ${fmt(e,{day:'numeric',month:'short'})}</small>`:`<div class="mini"><i style="width:${pc}%"></i></div><span class="sub" style="font-size:13px">${pc}%</span>`}</div>`}).join('')}</div>
- <div class="sec">MOVE YOUR PROGRESS</div>
- <div class="card"><div class="sub">Progress lives on this device. To carry it to another one, copy the code here and load it there. Found words are merged, nothing is lost.</div>
- <textarea id="code" rows="3" placeholder="Paste a progress code here" aria-label="Progress code"></textarea>
- <div class="links"><button class="pill" id="exp">Copy my code</button><button class="pill" id="imp">Load pasted code</button></div></div></div>`;
+  return `<div class="badge ${e?'':'lock'}"><div class="ic">${ICON[a.ic]}</div><h3>${a.n}</h3><p>${a.t}</p>${e?`<small>${t('earned')} ${fmt(e,{day:'numeric',month:'short'})}</small>`:`<div class="mini"><i style="width:${pc}%"></i></div><span class="sub" style="font-size:13px">${pc}%</span>`}</div>`}).join('')}</div>
+ <div class="sec">${t('lang')}</div>
+ <div class="seg" style="margin-top:0"><button data-lang="en" aria-pressed="${LG==='en'}">English · Buzzword</button><button data-lang="hu" aria-pressed="${LG==='hu'}">Magyar · Zsongás</button></div>
+ <p class="note" style="margin-top:4px">${t('langNote')}</p>
+ <div class="sec">${t('move')}</div>
+ <div class="card"><div class="sub">${t('moveT')}</div>
+ <textarea id="code" rows="3" placeholder="${t('paste')}" aria-label="${t('paste')}"></textarea>
+ <div class="links"><button class="pill" id="exp">${t('copy')}</button><button class="pill" id="imp">${t('load')}</button></div></div></div>`;
 }
 function archiveView(){
- const t=today(),L=[];for(let d=t;d>=START;d=addDays(d,-1))L.push(d);
- return `<div class="view"><h1 class="ph1">Archive</h1><div class="sub">Every puzzle since No. 1. Missed days still count.</div><div style="margin-top:10px">
+ const td=today(),L=[];for(let d=td;d>=START;d=addDays(d,-1))L.push(d);
+ return `<div class="view"><h1 class="ph1">${t('archT')}</h1><div class="sub">${t('archSub')}</div><div style="margin-top:10px">
  ${L.map(d=>{const p=puzzle(d),D=S.days[d],f=D?D.found:[],sc=scoreOf(f),ri=rankIdx(p,sc);
-  return `<div class="arch"><button class="d" data-open="${d}" style="text-align:left"><b>${d===t?'Today':fmt(d)} <span class="sub">· No. ${puzNo(d)}</span></b><span class="l"><u>${p.center}</u>${p.outer.join('')}</span> <span>${f.length?`${f.length}/${p.answers.length} · ${sc} pts`:'not played'}</span></button>
-  ${f.length?`<span class="tag ${ri===7?'q':''}">${RANKS[ri]}</span>`:''}${d<t?`<button class="pill" data-ans="${d}" aria-label="Answers for ${fmt(d)}">Answers</button>`:''}</div>`}).join('')}</div></div>`;
+  return `<div class="arch"><button class="d" data-open="${d}" style="text-align:left"><b>${d===td?t('Today'):fmt(d)} <span class="sub">· ${no(puzNo(d))}</span></b><span class="l"><u>${p.center}</u>${p.outer.join('')}</span> <span>${f.length?`${f.length}/${p.answers.length} · ${sc} ${t('pts')}`:t('notPlayed')}</span></button>
+  ${f.length?`<span class="tag ${ri===7?'q':''}">${RANKS[ri]}</span>`:''}${d<td?`<button class="pill" data-ans="${d}" aria-label="${t('ans')} ${fmt(d)}">${t('ans')}</button>`:''}</div>`}).join('')}</div></div>`;
 }
 
 /* ---------- render & events ---------- */
@@ -443,12 +506,13 @@ function render(){
 }
 function go(v){view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();$('#main').scrollTop=0}
 document.addEventListener('click',e=>{
- const t=e.target;
- if(t.id==='scrim')return closeSheet();
- const c=t.closest('button,g[data-l]');if(!c)return;
+ const tg=e.target;
+ if(tg.id==='scrim')return closeSheet();
+ const c=tg.closest('button,g[data-l]');if(!c)return;
  if(c.dataset.v){if(c.dataset.v==='play'&&view==='play'&&cur!==today())setPuzzle(today());return go(c.dataset.v)}
  if(c.hasAttribute('data-close'))return closeSheet();
  if(c.dataset.sort){sort=c.dataset.sort;return drawSheet()}
+ if(c.dataset.lang){if(c.dataset.lang!==LG){try{localStorage.setItem('buzzword.lang',c.dataset.lang)}catch(_){}location.hash='#play';location.reload()}return}
  if(c.dataset.def)return openDef(c.dataset.def);
  if(c.dataset.open){setPuzzle(c.dataset.open);return go('play')}
  if(c.dataset.ans)return openSheet(answersSheet(c.dataset.ans));
@@ -460,13 +524,13 @@ document.addEventListener('click',e=>{
   case 'yest':return openSheet(answersSheet(addDays(today(),-1)));
   case 'totoday':setPuzzle(today());return render();
   case 'rk':return go('profile');
-  case 'mute':S.mute=!S.mute;save();if(!S.mute)play('good');c.innerHTML=SPK(S.mute);c.setAttribute('aria-label',S.mute?'Sound off':'Sound on');return;
-  case 'exp':{const code='BZ1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));const t=$('#code');t.value=code;t.select();
-   (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('Code copied'),()=>toast('Code is in the box: copy it'));return}
-  case 'imp':{try{const v=$('#code').value.trim();if(!v.startsWith('BZ1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
+  case 'mute':S.mute=!S.mute;save();if(!S.mute)play('good');c.innerHTML=SPK(S.mute);c.setAttribute('aria-label',t(S.mute?'sndOff':'sndOn'));return;
+  case 'exp':{const code=C.code+btoa(unescape(encodeURIComponent(JSON.stringify(S))));const ta=$('#code');ta.value=code;ta.select();
+   (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast(t('copied')),()=>toast(t('inBox')));return}
+  case 'imp':{try{const v=$('#code').value.trim();if(!v.startsWith(C.code))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
    let n=0;for(const[d,x]of Object.entries(o.days||{})){const D=day(d);for(const w of x.found||[])if(!D.found.includes(w)){D.found.push(w);n++}}
    for(const[k,v2]of Object.entries(o.ach||{}))if(!S.ach[k]||v2<S.ach[k])S.ach[k]=v2;
-   save();checkAch();render();toast(`Loaded: ${n} new word${n===1?'':'s'}`)}catch(_){toast("That code didn't work")}return}
+   save();checkAch();render();toast(`${t('loaded')}: ${n} ${t(n===1?'newW':'newWs')}`)}catch(_){toast(t('bad'))}return}
  }
 });
 /* taps: register on finger-down, nearest circle wins, so fast taps never get lost */
@@ -475,7 +539,7 @@ document.addEventListener('pointerdown',e=>{
  if(h){e.preventDefault();
   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(h.getScreenCTM().inverse());
   let best=null,bd=1e9;h.querySelectorAll('g[data-l]').forEach(g=>{const m=g.transform.baseVal.consolidate().matrix,d=(m.e-pt.x)**2+(m.f-pt.y)**2;if(d<bd){bd=d;best=g}});
-  if(best&&bd<70*70){play('tap');typed+=best.dataset.l;drawEntry();if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+  if(best&&bd<(HV.R+24)**2){play('tap');typed+=best.dataset.l;drawEntry();if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
    best.classList.add('hit');setTimeout(()=>best.classList.remove('hit'),110)}
   return}
  const d=e.target.closest&&e.target.closest('#del');
@@ -486,20 +550,21 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&stack.length)return closeSheet();
  if(stack.length||view!=='play'||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key===' '){e.preventDefault();return shuffle()}
- if(e.key==='Enter'||e.key==='Backspace'||/^[a-z]$/i.test(e.key)){e.preventDefault();key(e.key)}
+ if(e.key==='Enter'||e.key==='Backspace'||isLetter(e.key)){e.preventDefault();key(e.key)}
 });
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['play','archive','stats','profile'].includes(v)&&v!==view)go(v)});
 /* a new day may arrive while the app sits open */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='play'&&cur<today()&&!typed){const was=cur;setPuzzle(today());if(was!==cur)render()}});
 
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
-fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(w=>{
+document.querySelectorAll('nav button').forEach(b=>{b.lastChild.textContent=t(b.dataset.v)});
+fetch(C.words).then(r=>{if(!r.ok)throw 0;return r.json()}).then(w=>{
  WORDS=w;MASK=w.map(maskOf);
- PANS=[...new Set(MASK.filter(m=>pop(m)===7))].sort((a,b)=>a-b);
+ PANS=[...new Set(MASK.filter(m=>pop(m)===N))].sort((a,b)=>a-b);
  setPuzzle(today());
  const h=location.hash.slice(1);view=['play','archive','stats','profile'].includes(h)?h:'play';
  render();
-}).catch(()=>{$('#main').innerHTML='<div class="view"><p class="note">The word list failed to load. Reload to try again.</p></div>'});
+}).catch(()=>{$('#main').innerHTML=`<div class="view"><p class="note">${t('fail')}</p></div>`});
 }
 </script>
 </body>
