@@ -29,8 +29,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans"
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 h1,h2,h3,.f{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;margin:0}
-#app{height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding-top:env(safe-area-inset-top)}
-main{flex:1;overflow-y:auto;overflow-x:hidden}
+#app{position:fixed;inset:0;height:var(--h,100%);display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+main{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
+nav{flex:none}
 .view{padding:12px 18px 24px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:13px;color:var(--mute);min-height:56px}
@@ -58,7 +59,7 @@ nav svg{width:24px;height:24px}
 .caret{display:inline-block;width:3px;height:.9em;background:var(--acc);margin-left:3px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 .shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-#hive{display:block;width:min(100%,330px,max(210px,calc(100dvh - 430px)));margin:0 auto;touch-action:none;user-select:none}
+#hive{display:block;width:min(100%,330px,max(210px,calc(var(--h,100dvh) - 430px)));margin:0 auto;touch-action:none;user-select:none}
 #hive g{cursor:pointer}
 #hive circle{fill:var(--cell);transition:transform .08s;transform-box:fill-box;transform-origin:center}
 #hive g.c circle{fill:var(--sun)}
@@ -558,6 +559,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='p
 
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(_){}
 document.querySelectorAll('nav button').forEach(b=>{b.lastChild.textContent=t(b.dataset.v)});
+/* keep the layout glued to the real screen height: Android can report a stale height after the keyboard or a resume */
+{const fit=()=>{const h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--h',Math.round(Math.min(h,innerHeight))+'px')};
+ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){fit();setTimeout(fit,250)}});if(window.visualViewport)visualViewport.addEventListener('resize',fit)}
 fetch(C.words).then(r=>{if(!r.ok)throw 0;return r.json()}).then(w=>{
  WORDS=w;MASK=w.map(maskOf);
  PANS=[...new Set(MASK.filter(m=>pop(m)===N))].sort((a,b)=>a-b);
