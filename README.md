@@ -12,4 +12,5 @@ Play: https://nemez71.github.io/buzzword/
 - `sw.js` + `manifest.webmanifest` make it installable and offline. Bump `V` in `sw.js` when `words.json` or `defs/` change.
 - `tools/` rebuilds the word list (ENABLE + wordfreq + WordNet filters).
 - `hu/words.json` is the Hungarian answer list: common headwords plus their plurals, dictionary compounds of two common words (ártér), and prefixed verbs people use (kitép, áttér, kiér); `hu/lemma.json` maps each plural to its headword for the dictionary links (Wikiszótár, A magyar nyelv értelmező szótára, English Wiktionary).
+  `hu/words.json` is frozen because the daily hives are picked from it. New words go to `hu/extra.json`, which only adds answers to the same hives (rarer headwords like *redő*, and participles like *eredő*).
   Rebuild with `tools/mk_hu.py` from [Magyar Ispell](https://github.com/laszlonemeth/magyarispell) (npm `dictionary-hu`, GPL/LGPL/MPL), [wordfreq](https://github.com/rspeer/wordfreq) and the OpenSubtitles 2018 Hungarian list from [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0).

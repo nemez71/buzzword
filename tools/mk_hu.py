@@ -5,8 +5,8 @@
   OpenSubtitles 2018 list from github.com/hermitdave/FrequencyWords (content CC BY-SA 4.0).
 - Plurals: every plausible ending (-k, -ák/-ék, -ok/-ak/-ek/-ök, stored irregulars like lovak,
   kövek, madarak), and the one people actually use wins, if it shows up at least 15 times.
-Usage: python3 mk_hu.py <dictionary-hu package dir> <hu_full.txt> <out dir>/words.json
-(also writes lemma.json next to it)"""
+Usage: python3 mk_hu.py <dictionary-hu package dir> <hu_full.txt> <out dir>/words.json [frozen hu/words.json]
+(also writes lemma.json next to it; with the frozen list it writes extra.json instead of words.json)"""
 import re, sys, json
 from wordfreq import zipf_frequency
 
@@ -17,7 +17,7 @@ BLOCK = set('''basz baszik baszás baszó fasz faszok faszt geci gecik kurva kur
 segg seggek seggel szar szarok szaros szarság szarságok buzi buzik buzis cigány cigányok nigger niggerek
 köcsög köcsögök ribanc ribancok kúrás dugás dugni hugy hugyozik fing fingik fingás pöcs pöcsök csöcs
 csöcsök anyád seggfej seggfejek faszfej faszfejek faszság geciség kefél kefélés ribi ribik kurvás
-faszi faszik baszd baszódj buzeráns szajha szajhák hiszek labdarugó elné'''.split())
+faszi faszik baszd baszódj buzeráns szajha szajhák hiszek labdarugó elné baszogat baszogató elbaszó kúró megbasz'''.split())
 
 pkg, freqfile, out = sys.argv[1:4]
 SUB = {}
@@ -122,11 +122,47 @@ for v in all_verbs:
 VULGAR = ('basz', 'baszik', 'cseszik', 'kúr', 'fingik', 'fing', 'hugyozik', 'szarik', 'szar', 'dug', 'kefél', 'pisál', 'hugyoz')
 prefixed = {f for f in prefixed if not any(f.endswith(v) and f[:-len(v)] in PREFIXES for v in VULGAR)}
 words |= prefixed
+
+# rarer dictionary headwords (redő, dőre, delej, kérődző): fine if people use them at all
+RARE_MIN = 5
+rare = {w for w in heads - common if len(w) >= 4 and SUB.get(w, 0) >= RARE_MIN
+        and not past_form(w) and not verb_form(w)}
+words |= rare
+
+# present participles used as words (eredő, kérdő, őrlődő, vezető): verb + ó/ő
+def harm(w):
+    for c in reversed(w):
+        if c in 'aáoóuú': return 'ó'
+        if c in 'eéiíöőüű': return 'ő'
+    return 'ő'
+part_verbs = set(all_verbs) | prefixed
+for w in heads:
+    base = w[:-2] if w.endswith('ik') else w
+    if len(base) > 1 and max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 3: part_verbs.add(w)
+participles = set()
+for v in part_verbs:
+    base = v[:-2] if v.endswith('ik') else v
+    if base[-1] in VOW: continue
+    f = base + harm(base)
+    if len(f) >= 4 and (SUB.get(f, 0) >= 3 or zf(f) > 0 or f in heads): participles.add(f)
+words |= participles
+words = {w for w in words if not any(v in w and w.split(v)[0] in PREFIXES + [''] and w.endswith(v) for v in VULGAR)}
 words = {w for w in words if w in plurals or w in verbs or w in prefixed or not verb_form(w)}
 
 words = sorted((w for w in words if w not in BLOCK), key=lambda w: [ALPHA.index(c) for c in w])
-json.dump(words, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+# hu/words.json is frozen: daily hives are picked from it, so changing it would reshuffle every
+# puzzle. Anything new goes to hu/extra.json, which only adds answers to the same hives.
+core_path = sys.argv[4] if len(sys.argv) > 4 else None
+if core_path:
+    core = set(json.load(open(core_path, encoding='utf-8')))
+    lost = core - set(words)
+    if lost: print('note: in the frozen list but no longer built:', len(lost))
+    extra = [w for w in words if w not in core]
+    json.dump(extra, open(out.replace('words.json', 'extra.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('extra', len(extra))
+else:
+    json.dump(words, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 keep = set(words)   # plural -> headword, so the dictionary links can open the right entry
 json.dump({p: l for p, l in sorted(lemma.items()) if p in keep and p not in common},
           open(out.replace('words.json', 'lemma.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
+print('rare', len(rare), 'participles', len(participles), 'compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))

@@ -187,7 +187,7 @@ const LANGS={
   loc:'en-GB',minA:20,maxA:70,maxP:350,aim:40,logo:'Buzz<b>word</b>',title:'Buzzword',
   ranks:['Beginner','Good Start','Moving Up','Solid','Great','Amazing','Genius','Queen Bee'],
   praise:['Nice','Good','Lovely','Sweet','Buzzing'],days:'SMTWTFS'},
- hu:{alpha:'aábcdeéfghiíjklmnoóöőprstuúüűvyz',n:9,words:'hu/words.json',key:'buzzword.hu.v1',seed:'zsongas:',code:'ZS1:',
+ hu:{alpha:'aábcdeéfghiíjklmnoóöőprstuúüűvyz',n:9,words:'hu/words.json',extra:'hu/extra.json',key:'buzzword.hu.v1',seed:'zsongas:',code:'ZS1:',
   loc:'hu-HU',minA:20,maxA:80,maxP:450,aim:45,logo:'Zson<b>gás</b>',title:'Zsongás',
   ranks:['Kezdő','Jó kezdet','Halad','Stabil','Remek','Elképesztő','Zseniális','Méhkirálynő'],
   praise:['Szép','Jó','Ügyes','Remek','Zsong'],days:'VHKSCPS'}};
@@ -259,7 +259,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const day=d=>S.days[d]||(S.days[d]={found:[],hints:[]});
 
 /* ---------- puzzles ---------- */
-let WORDS=[],MASK=[],PANS=[];
+let WORDS=[],MASK=[],PANS=[],EXTRA=[],EMASK=[];
 const AI={};[...C.alpha].forEach((c,i)=>AI[c]=i);
 const bit=c=>1<<AI[c];
 const isLetter=c=>c.length===1&&AI[c.toLowerCase()]!==undefined;
@@ -285,6 +285,10 @@ function puzzle(d){
   if(ans.length>=C.minA&&ans.length<=C.maxA&&max<=C.maxP){best=p;break}
   if(!best||Math.abs(ans.length-C.aim)<Math.abs(best.answers.length-C.aim))best=p;
  }
+ /* extra words only add answers: the hive itself is chosen from the frozen main list */
+ if(EXTRA.length){const m=maskOf(best.center+best.outer.join('')),cb=bit(best.center);
+  const more=[];for(let i=0;i<EXTRA.length;i++){const wm=EMASK[i];if((wm&cb)&&!(wm&~m))more.push(EXTRA[i])}
+  if(more.length){best.answers=best.answers.concat(more).sort(byAlpha);best.max=best.answers.reduce((a,w)=>a+pts(w),0);best.pans=best.answers.filter(isPan)}}
  best.thr=PCT.map(x=>Math.round(x*best.max));
  return cache[d]=best;
 }
@@ -563,8 +567,9 @@ document.querySelectorAll('nav button').forEach(b=>{b.lastChild.textContent=t(b.
 {const fit=()=>{const h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--h',Math.round(Math.min(h,innerHeight))+'px')};
  fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){fit();setTimeout(fit,250)}});if(window.visualViewport)visualViewport.addEventListener('resize',fit)}
-fetch(C.words).then(r=>{if(!r.ok)throw 0;return r.json()}).then(w=>{
- WORDS=w;MASK=w.map(maskOf);
+Promise.all([fetch(C.words).then(r=>{if(!r.ok)throw 0;return r.json()}),
+ C.extra?fetch(C.extra).then(r=>r.ok?r.json():[]).catch(()=>[]):[]]).then(([w,x])=>{
+ WORDS=w;MASK=w.map(maskOf);EXTRA=x;EMASK=x.map(maskOf);
  PANS=[...new Set(MASK.filter(m=>pop(m)===N))].sort((a,b)=>a-b);
  setPuzzle(today());
  const h=location.hash.slice(1);view=['play','archive','stats','profile'].includes(h)?h:'play';
