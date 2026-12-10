@@ -182,15 +182,17 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const START='2026-11-01';
 /* ---------- languages: English (7 letters) and Hungarian (9 letters, every accent its own letter) ---------- */
+/* Hungarian edition: no bees. Name and top rank in one place. */
+const HU_NAME=['Zsong','ás'],HU_TOP='Méhkirálynő';
 const LANGS={
  en:{alpha:'abcdefghijklmnopqrstuvwxyz',n:7,words:'words.json',key:'buzzword.v1',seed:'buzzword:',code:'BZ1:',
   loc:'en-GB',minA:20,maxA:70,maxP:350,aim:40,logo:'Buzz<b>word</b>',title:'Buzzword',
   ranks:['Beginner','Good Start','Moving Up','Solid','Great','Amazing','Genius','Queen Bee'],
   praise:['Nice','Good','Lovely','Sweet','Buzzing'],days:'SMTWTFS'},
  hu:{alpha:'aábcdeéfghiíjklmnoóöőprstuúüűvyz',n:9,words:'hu/words.json',extra:'hu/extra.json',key:'buzzword.hu.v1',seed:'zsongas:',code:'ZS1:',
-  loc:'hu-HU',minA:20,maxA:80,maxP:450,aim:45,logo:'Zson<b>gás</b>',title:'Zsongás',
-  ranks:['Kezdő','Jó kezdet','Halad','Stabil','Remek','Elképesztő','Zseniális','Méhkirálynő'],
-  praise:['Szép','Jó','Ügyes','Remek','Zsong'],days:'VHKSCPS'}};
+  loc:'hu-HU',minA:20,maxA:80,maxP:450,aim:45,logo:HU_NAME[0]+'<b>'+HU_NAME[1]+'</b>',title:HU_NAME.join(''),
+  ranks:['Kezdő','Jó kezdet','Halad','Stabil','Remek','Elképesztő','Zseniális',HU_TOP],
+  praise:['Szép','Jó','Ügyes','Remek','Bravó'],days:'VHKSCPS'}};
 let LG='en';try{LG=localStorage.getItem('buzzword.lang')==='hu'?'hu':'en'}catch(_){}
 const C=LANGS[LG],N=C.n,RANKS=C.ranks;
 document.documentElement.lang=LG;document.title=C.title;
@@ -199,14 +201,14 @@ const TX={
  play:['Play','Játék'],archive:['Archive','Archívum'],stats:['Stats','Statisztika'],profile:['Profile','Profil'],
  yest:['Yesterday','Tegnap'],sndOn:['Sound on','Hang be'],sndOff:['Sound off','Hang ki'],
  back:['‹ Back to today','‹ Vissza a mához'],playing:['playing','most:'],seeRanks:['See ranks','Rangok'],
- words:['words','szó'],pts:['pts','pont'],pt:['pt','pont'],to:['to',''],conquered:['Hive conquered','A kaptár a tiéd'],
+ words:['words','szó'],pts:['pts','pont'],pt:['pt','pont'],to:['to',''],conquered:['Hive conquered','Mind megvan!'],
  gather:['Your words will gather here','Itt gyűlnek majd a szavaid'],tap:['Tap the hive, or just type','Koppints, vagy gépelj'],
  hint:['Hint','Súgó'],del:['Delete','Törlés'],shuf:['Shuffle','Keverés'],enter:['Enter','Mehet'],
  short:['Too short','Túl rövid'],badL:['Bad letters','Nem jó betűk'],noC:['Missing centre letter','Hiányzik a középső betű'],
  dup:['Already found','Már megvan'],notIn:['Not in word list','Nincs a listában'],
  yours:['Your words','Szavaid'],of:['of','/'],found:['found','megtalálva'],pangram:['pangram','pangram'],pangrams:['pangrams','pangram'],
  order:['Order found','Sorrendben'],tapDef:['Tap any word for its meaning.','Koppints egy szóra, és megnézheted, mit jelent.'],
- nothing:['Nothing yet. The hive is patient.','Még semmi. A kaptár türelmes.'],
+ nothing:['Nothing yet. The hive is patient.','Még semmi. A betűk ráérnek.'],
  yAns:["Yesterday's answers",'Tegnapi megoldások'],ans:['Answers','Megoldások'],points:['points','pont'],
  PANS:['PANGRAMS','PANGRAMOK'],PAN:['PANGRAM','PANGRAM'],LETTERS:['LETTERS','BETŰ'],
  ansNote:['Every word opens its dictionary entry. Bold with a tick means you found it.','Minden szó megnyitja a szótári szócikkét. A pipás, félkövér szavakat megtaláltad.'],
@@ -337,7 +339,7 @@ function playView(){
  const p=P(),D=day(cur),sc=scoreOf(D.found),ri=rankIdx(p,sc),isT=cur===today();
  const recent=[...D.found].reverse();
  return `<div class="view">
- <div class="top"><div class="logo f"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--acc)"/><circle cx="19" cy="5" r="3.2" fill="var(--sun)"/><path d="${LG==='hu'?'M8 7.5h8l-8 9.5h8':'M8.2 7.5h5.2a2.4 2.4 0 010 4.8 2.6 2.6 0 010 5.2H8.2z'}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>${C.logo}</span></div>
+ <div class="top"><div class="logo f"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--acc)"/><circle cx="19" cy="5" r="3.2" fill="var(--sun)"/>${LG==='hu'?`<text x="12" y="12.5" text-anchor="middle" dominant-baseline="central" style="font:600 14px Fredoka;fill:#fff">${HU_NAME[0][0]}</text>`:''}<path d="${LG==='hu'?'':'M8.2 7.5h5.2a2.4 2.4 0 010 4.8 2.6 2.6 0 010 5.2H8.2z'}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>${C.logo}</span></div>
  <button class="pill" id="mute" aria-label="${t(S.mute?'sndOff':'sndOn')}" style="padding:8px 11px">${SPK(S.mute)}</button><button class="pill" id="yest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${t('yest')}</button></div>
  ${isT?'':`<button class="back" id="totoday">${t('back')} · <span style="color:var(--mute);font-weight:600">&nbsp;${t('playing')} ${fmt(cur)}</span></button>`}
  <button class="rank" id="rk" style="width:100%;text-align:left" aria-label="${t('seeRanks')}"><h2>${RANKS[ri]}</h2><span class="cnt"><b>${D.found.length}</b> / ${p.answers.length} ${t('words')} · ${sc} ${t('pts')}</span></button>
@@ -443,8 +445,8 @@ function stats(){
   avg:I.length?I.reduce((a,x)=>a+x.sc/x.p.max,0)/I.length:0,avgPts:I.length?Math.round(I.reduce((a,x)=>a+x.sc,0)/I.length):0}
 }
 const ACH=(LG==='hu'?[
- ['Első pangram','Találd meg az első pangramot'],['7 napos sorozat','Légy Méhkirálynő 7 napig egymás után'],['30 napos sorozat','Légy Méhkirálynő 30 napig egymás után'],
- ['Szómester','Találj összesen 1000 szót'],['Rejtvényszakértő','Érd el 25-ször a Zseniális rangot'],['Legenda','Légy 50-szer Méhkirálynő']]:[
+ ['Első pangram','Találd meg az első pangramot'],['7 napos sorozat','Érd el a legfelső rangot 7 napig egymás után'],['30 napos sorozat','Érd el a legfelső rangot 30 napig egymás után'],
+ ['Szómester','Találj összesen 1000 szót'],['Rejtvényszakértő','Érd el 25-ször a Zseniális rangot'],['Bajnok','Érd el 50-szer a legfelső rangot']]:[
  ['First Pangram','Find your first pangram'],['7-Day Streak','Reach Queen Bee 7 days in a row'],['30-Day Streak','Reach Queen Bee 30 days in a row'],
  ['Word Master','Find 1,000 words in total'],['Puzzle Expert','Reach Genius 25 times'],['Legend','Reach Queen Bee 50 times']]).map(([n,tx],i)=>Object.assign({n,t:tx},[
  {id:'pan',ic:'star',v:s=>[s.pans,1]},{id:'s7',ic:'fire',v:s=>[s.longest,7]},{id:'s30',ic:'fire',v:s=>[s.longest,30]},
@@ -488,7 +490,7 @@ function profileView(){
  <div class="badges">${ACH.map(a=>{const[v,m]=a.v(s),e=S.ach[a.id],pc=Math.min(100,Math.round(v/m*100));
   return `<div class="badge ${e?'':'lock'}"><div class="ic">${ICON[a.ic]}</div><h3>${a.n}</h3><p>${a.t}</p>${e?`<small>${t('earned')} ${fmt(e,{day:'numeric',month:'short'})}</small>`:`<div class="mini"><i style="width:${pc}%"></i></div><span class="sub" style="font-size:13px">${pc}%</span>`}</div>`}).join('')}</div>
  <div class="sec">${t('lang')}</div>
- <div class="seg" style="margin-top:0"><button data-lang="en" aria-pressed="${LG==='en'}">English · Buzzword</button><button data-lang="hu" aria-pressed="${LG==='hu'}">Magyar · Zsongás</button></div>
+ <div class="seg" style="margin-top:0"><button data-lang="en" aria-pressed="${LG==='en'}">English · Buzzword</button><button data-lang="hu" aria-pressed="${LG==='hu'}">Magyar · ${HU_NAME.join('')}</button></div>
  <p class="note" style="margin-top:4px">${t('langNote')}</p>
  <div class="sec">${t('move')}</div>
  <div class="card"><div class="sub">${t('moveT')}</div>
