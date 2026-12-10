@@ -40,6 +40,7 @@ nav svg{width:24px;height:24px}
 .top{display:flex;align-items:center;gap:6px;padding:2px 0 6px}
 .logo{display:flex;align-items:center;gap:8px;font-size:clamp(22px,7vw,28px);flex:1}
 .logo b{color:var(--acc);font-weight:700}
+:root[lang=hu] .logo{font-size:clamp(19px,5.6vw,26px);gap:6px}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:15px;min-height:44px;background:var(--card)}
 .rank{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .rank h2{font-size:26px}
@@ -183,7 +184,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const START='2026-11-01';
 /* ---------- languages: English (7 letters) and Hungarian (9 letters, every accent its own letter) ---------- */
 /* Hungarian edition: no bees. Name and top rank in one place. */
-const HU_NAME=['Zsong','ás'],HU_TOP='Méhkirálynő';
+const HU_NAME=['Szóban','forgó'],HU_TOP='Betűkirály';
 const LANGS={
  en:{alpha:'abcdefghijklmnopqrstuvwxyz',n:7,words:'words.json',key:'buzzword.v1',seed:'buzzword:',code:'BZ1:',
   loc:'en-GB',minA:20,maxA:70,maxP:350,aim:40,logo:'Buzz<b>word</b>',title:'Buzzword',
