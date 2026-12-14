@@ -17,7 +17,8 @@ BLOCK = set('''basz baszik baszás baszó fasz faszok faszt geci gecik kurva kur
 segg seggek seggel szar szarok szaros szarság szarságok buzi buzik buzis cigány cigányok nigger niggerek
 köcsög köcsögök ribanc ribancok kúrás dugás dugni hugy hugyozik fing fingik fingás pöcs pöcsök csöcs
 csöcsök anyád seggfej seggfejek faszfej faszfejek faszság geciség kefél kefélés ribi ribik kurvás
-faszi faszik baszd baszódj buzeráns szajha szajhák hiszek labdarugó elné baszogat baszogató elbaszó kúró megbasz'''.split())
+faszi faszik baszd baszódj buzeráns szajha szajhák hiszek labdarugó elné baszogat baszogató elbaszó kúró megbasz
+coki kiki kimi kini kino komi mámi beel bela besz bizi dirr disz kord'''.split())
 
 pkg, freqfile, out = sys.argv[1:4]
 SUB = {}
@@ -106,11 +107,18 @@ words |= plurals
 # so build them from common verbs and keep the ones whose infinitive or own form people use
 PREFIXES = ('ki be le fel föl el meg át rá rá oda ide össze szét vissza alá fölé túl végig körül '
             'keresztül agyon bele utána közbe abba újra haza félre hozzá neki elő hátra előre').split()
-all_verbs = set(verbs)
+# short words that look like verb stems but aren't (ki+ni, mi+ni, el+ni...): never prefix them
+FUNC = set(PREFIXES) | set('mi ti ni ki sz la ma ez az és is se sem ne de ha még már csak vagy van nem igen jó '
+                           'ott itt majd most úgy így no na ja jaj hé hú ó ő ön te én kis kevés sok'.split())
+SHORT_VERBS = set('ad ér ül öl űz ír ás ró lő nő fő óv él ég dől fon fúj fut hat hív húz kap ken köt lát lép lök mar '
+                  'mos nyit nyom old rak rúg sír tép tér tol tud ug un üt vág vet vív visz vesz tesz eszik '
+                  'iszik alszik hisz'.split())
+real_verb = lambda v: v not in FUNC and (len(v) > 2 or v in SHORT_VERBS)
+all_verbs = {v for v in verbs if real_verb(v)}
 for w in heads:
     base = w[:-2] if w.endswith('ik') else w
     if len(base) > 1 and not (base[-1] in VOW and len(base) > 2) and \
-       max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 20: all_verbs.add(w)
+       max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 20 and real_verb(w): all_verbs.add(w)
 prefixed = set()
 for v in all_verbs:
     base = v[:-2] if v.endswith('ik') else v
@@ -138,7 +146,7 @@ def harm(w):
 part_verbs = set(all_verbs) | prefixed
 for w in heads:
     base = w[:-2] if w.endswith('ik') else w
-    if len(base) > 1 and max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 3: part_verbs.add(w)
+    if len(base) > 1 and max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 3 and real_verb(w): part_verbs.add(w)
 participles = set()
 for v in part_verbs:
     base = v[:-2] if v.endswith('ik') else v
@@ -149,6 +157,25 @@ words |= participles
 words = {w for w in words if not any(v in w and w.split(v)[0] in PREFIXES + [''] and w.endswith(v) for v in VULGAR)}
 words = {w for w in words if w in plurals or w in verbs or w in prefixed or not verb_form(w)}
 
+# second check, strictest on 4-letter words (Zoltan found coki, kiki, kimi, bela, besz...):
+# - a word the dictionary lists with no inflection flags (dirr, coki) needs wordfreq to know it too
+# - a 4-letter word must be a real dictionary entry, a plural, a participle or a prefix + real verb
+#   (kiad, leül), and must be in wordfreq or have 10+ subtitle hits; short names and fragments fall out here
+KEEP = set('redő dőre megvan odavan hátravan bravó odább ideát efelé tova künn zokon orvul untig cirka nosza izző áldó'.split())  # redő, dőre: asked for by Zoltan
+bare = {w for w, fl in entries.items() if all(f == '' for f in fl)}
+def checked(w):
+    if w in KEEP: return True
+    if w in bare and len(w) <= 5 and zf(w) < 3.0: return False
+    if len(w) == 4:
+        if not (w in heads or w in plurals or w in prefixed or w in participles): return False
+        if w in prefixed and SUB.get(w, 0) + max(SUB.get(w[:-2] + 'ni' if w.endswith('ik') else w + e, 0) for e in ('ni', 'ani', 'eni')) >= 20:
+            return True                  # kiír, átír, leül: the infinitive is common
+        if w in heads and w not in bare: return zf(w) > 0 or SUB.get(w, 0) >= 3   # akol, rojt, savó: real nouns
+        if zf(w) <= 0 and SUB.get(w, 0) < 10: return False
+    return True
+before = set(words)
+words = {w for w in words if checked(w)} | KEEP
+print('second check removed', len(before - words), 'of which 4-letter', sum(len(w) == 4 for w in before - words))
 words = sorted((w for w in words if w not in BLOCK), key=lambda w: [ALPHA.index(c) for c in w])
 # hu/words.json is frozen: daily hives are picked from it, so changing it would reshuffle every
 # puzzle. Anything new goes to hu/extra.json, which only adds answers to the same hives.
@@ -156,7 +183,11 @@ core_path = sys.argv[4] if len(sys.argv) > 4 else None
 if core_path:
     core = set(json.load(open(core_path, encoding='utf-8')))
     lost = core - set(words)
-    if lost: print('note: in the frozen list but no longer built:', len(lost))
+    # the frozen list can't shrink without reshuffling hives, so dropped words go to remove.json:
+    # they stay hive material but are no longer answers
+    json.dump(sorted(lost, key=lambda w: [ALPHA.index(c) for c in w]), open(out.replace('words.json', 'remove.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, separators=(',', ':'))
+    print('removed from the frozen list (remove.json):', len(lost))
     extra = [w for w in words if w not in core]
     json.dump(extra, open(out.replace('words.json', 'extra.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('extra', len(extra))
