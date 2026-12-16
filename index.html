@@ -275,11 +275,11 @@ const pts=(w,n=N)=>(w.length===4?1:w.length)+(isPan(w,n)?n:0);
 function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
  let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cache={};
-/* Hungarian experiment from FMT_START: each day is a 9-, 8- or 6-letter puzzle, picked at random.
+/* Hungarian experiment from FMT_START: each day is a 9-, 8- or 7-letter puzzle, picked at random.
    Earlier days stay 9 letters and come out exactly as before. */
 const FMT_START='2026-12-17';
-const LIMITS={6:{minA:6,maxA:50,maxP:250,aim:20},8:{minA:12,maxA:70,maxP:400,aim:35}};
-const sizeOf=d=>LG==='hu'&&d>=FMT_START?[9,8,6][Math.floor(rng('format:'+C.seed+d)()*3)]:C.n;
+const LIMITS={7:{minA:15,maxA:60,maxP:350,aim:30},8:{minA:12,maxA:70,maxP:400,aim:35}};
+const sizeOf=d=>LG==='hu'&&d>=FMT_START?[9,8,7][Math.floor(rng('format:'+C.seed+d)()*3)]:C.n;
 const PANSN={};const pansFor=n=>n===C.n?PANS:PANSN[n]||(PANSN[n]=[...new Set(MASK.filter(m=>pop(m)===n))].sort((a,b)=>a-b));
 function puzzle(d){
  if(cache[d])return cache[d];
