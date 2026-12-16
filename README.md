@@ -3,7 +3,7 @@
 A daily word hive in two languages. No ads, no premium nagging, works offline once loaded.
 
 - **English (Buzzword):** seven letters.
-- **Magyar (Szóbanforgó):** nine letters, every accented vowel is its own letter (á ≠ a, ő ≠ ö), digraphs like *cs* and *sz* are just two letters. Switch on the Profile page; each language keeps its own progress.
+- **Magyar (Szóbanforgó):** nine letters (from 2026-12-17 each day is randomly 9, 8 or 6 letters), every accented vowel is its own letter (á ≠ a, ő ≠ ö), digraphs like *cs* and *sz* are just two letters. Switch on the Profile page; each language keeps its own progress.
 
 Play: https://nemez71.github.io/buzzword/
 

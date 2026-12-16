@@ -195,7 +195,8 @@ const LANGS={
   ranks:['Kezdő','Jó kezdet','Halad','Stabil','Remek','Elképesztő','Zseniális',HU_TOP],
   praise:['Szép','Jó','Ügyes','Remek','Bravó'],days:'VHKSCPS'}};
 let LG='en';try{LG=localStorage.getItem('buzzword.lang')==='hu'?'hu':'en'}catch(_){}
-const C=LANGS[LG],N=C.n,RANKS=C.ranks;
+const C=LANGS[LG],RANKS=C.ranks;
+let N=C.n;   /* letters in the puzzle on screen; each puzzle carries its own p.n */
 document.documentElement.lang=LG;document.title=C.title;
 /* interface text: en is the default, hu overrides */
 const TX={
@@ -269,35 +270,42 @@ const isLetter=c=>c.length===1&&AI[c.toLowerCase()]!==undefined;
 const byAlpha=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++){if(a[i]!==b[i])return AI[a[i]]-AI[b[i]]}return a.length-b.length};
 const maskOf=w=>{let m=0;for(const c of w)m|=bit(c);return m};
 const pop=m=>{let n=0;while(m){m&=m-1;n++}return n};
-const isPan=w=>pop(maskOf(w))===N;
-const pts=w=>(w.length===4?1:w.length)+(isPan(w)?N:0);
+const isPan=(w,n=N)=>pop(maskOf(w))===n;
+const pts=(w,n=N)=>(w.length===4?1:w.length)+(isPan(w,n)?n:0);
 function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}
  let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const cache={};
+/* Hungarian experiment from FMT_START: each day is a 9-, 8- or 6-letter puzzle, picked at random.
+   Earlier days stay 9 letters and come out exactly as before. */
+const FMT_START='2026-12-17';
+const LIMITS={6:{minA:6,maxA:50,maxP:250,aim:20},8:{minA:12,maxA:70,maxP:400,aim:35}};
+const sizeOf=d=>LG==='hu'&&d>=FMT_START?[9,8,6][Math.floor(rng('format:'+C.seed+d)()*3)]:C.n;
+const PANSN={};const pansFor=n=>n===C.n?PANS:PANSN[n]||(PANSN[n]=[...new Set(MASK.filter(m=>pop(m)===n))].sort((a,b)=>a-b));
 function puzzle(d){
  if(cache[d])return cache[d];
- const r=rng(C.seed+d);
+ const r=rng(C.seed+d),n=sizeOf(d),Lm=LIMITS[n]||C,PS=pansFor(n);
+ const pts_=w=>pts(w,n),isPan_=w=>isPan(w,n);
  let best=null;
  for(let k=0;k<400;k++){
-  const m=PANS[Math.floor(r()*PANS.length)];
+  const m=PS[Math.floor(r()*PS.length)];
   const L=[];for(let i=0;i<C.alpha.length;i++)if(m>>i&1)L.push(C.alpha[i]);
-  const c=L[Math.floor(r()*N)],cb=bit(c);
+  const c=L[Math.floor(r()*n)],cb=bit(c);
   const ans=[];for(let i=0;i<WORDS.length;i++){const wm=MASK[i];if((wm&cb)&&!(wm&~m))ans.push(WORDS[i])}
-  const max=ans.reduce((a,w)=>a+pts(w),0);
-  const p={date:d,center:c,outer:L.filter(x=>x!==c),answers:ans,max,pans:ans.filter(isPan)};
-  if(ans.length>=C.minA&&ans.length<=C.maxA&&max<=C.maxP){best=p;break}
-  if(!best||Math.abs(ans.length-C.aim)<Math.abs(best.answers.length-C.aim))best=p;
+  const max=ans.reduce((a,w)=>a+pts_(w),0);
+  const p={date:d,n,center:c,outer:L.filter(x=>x!==c),answers:ans,max,pans:ans.filter(isPan_)};
+  if(ans.length>=Lm.minA&&ans.length<=Lm.maxA&&max<=Lm.maxP){best=p;break}
+  if(!best||Math.abs(ans.length-Lm.aim)<Math.abs(best.answers.length-Lm.aim))best=p;
  }
  /* extra words only add answers: the hive itself is chosen from the frozen main list */
  if(EXTRA.length){const m=maskOf(best.center+best.outer.join('')),cb=bit(best.center);
   const more=[];for(let i=0;i<EXTRA.length;i++){const wm=EMASK[i];if((wm&cb)&&!(wm&~m))more.push(EXTRA[i])}
-  if(more.length){best.answers=best.answers.concat(more).sort(byAlpha);best.max=best.answers.reduce((a,w)=>a+pts(w),0);best.pans=best.answers.filter(isPan)}}
+  if(more.length){best.answers=best.answers.concat(more).sort(byAlpha);best.max=best.answers.reduce((a,w)=>a+pts_(w),0);best.pans=best.answers.filter(isPan_)}}
  /* words dropped after review stop being answers; the hive stays (a pangram is never dropped) */
- if(REMOVE.size&&best.answers.some(w=>REMOVE.has(w))){best.answers=best.answers.filter(w=>!REMOVE.has(w)||isPan(w));best.max=best.answers.reduce((a,w)=>a+pts(w),0);best.pans=best.answers.filter(isPan)}
+ if(REMOVE.size&&best.answers.some(w=>REMOVE.has(w))){best.answers=best.answers.filter(w=>!REMOVE.has(w)||isPan_(w));best.max=best.answers.reduce((a,w)=>a+pts_(w),0);best.pans=best.answers.filter(isPan_)}
  best.thr=PCT.map(x=>Math.round(x*best.max));
  return cache[d]=best;
 }
-const scoreOf=(f)=>f.reduce((a,w)=>a+pts(w),0);
+const scoreOf=(f,n=N)=>f.reduce((a,w)=>a+pts(w,n),0);
 const rankIdx=(p,sc)=>{let i=0;p.thr.forEach((t,j)=>{if(sc>=t)i=j});return i};
 
 /* ---------- state ---------- */
@@ -326,9 +334,10 @@ function play(n){if(S.mute)return;try{SND[n]()}catch(_){}}
 const SPK=m=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/>${m?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>'}</svg>`;
 
 /* ---------- play view ---------- */
-const HV=N===9?{R:40,D:113,V:157}:{R:44,D:96,V:145};
+/* ring of n-1 circles around the centre, spaced so neighbours never touch */
+const hv=n=>{const k=n-1,R=n>7?40:44,D=Math.max(2*R+8,Math.ceil((2*R+8)/(2*Math.sin(Math.PI/k))));return{R,D,V:D+R+4}};
 function hiveSVG(p){
- const{R,D,V}=HV,k=N-1,pos=[[0,0]];
+ const{R,D,V}=hv(p.n),k=p.n-1,pos=[[0,0]];
  for(let i=0;i<k;i++){const a=(-90+360/k*i)*Math.PI/180;pos.push([D*Math.cos(a),D*Math.sin(a)])}
  const L=[p.center,...outer];
  return `<svg id="hive" viewBox="${-V} ${-V} ${2*V} ${2*V}" role="group" aria-label="Letter hive">${L.map((l,i)=>`<g class="${i?'':'c'}" data-l="${l}" transform="translate(${pos[i][0].toFixed(1)},${pos[i][1].toFixed(1)})" role="button" aria-label="${l}"><circle r="${R}"/><text>${l}</text></g>`).join('')}</svg>`;
@@ -397,12 +406,12 @@ function wordsSheet(){
 function answersSheet(d){return()=>{
  const p=puzzle(d),D=S.days[d]||{found:[]},f=new Set(D.found);
  const by={};p.answers.forEach(w=>(by[w.length]=by[w.length]||[]).push(w));
- const myPts=scoreOf(D.found);
+ const myPts=scoreOf(D.found,p.n);
  return head(t(d===addDays(today(),-1)?'yAns':'ans'),fmt(d,{weekday:'long',day:'numeric',month:'long'})+` · ${no(puzNo(d))}`)+
  `<div class="lets">${[p.center,...p.outer].map(l=>`<span>${l}</span>`).join('')}</div>
  <div class="tiles"><div class="tile"><b>${p.answers.length}</b><span>${t('words')}</span></div><div class="tile"><b>${p.max}</b><span>${t('points')}</span></div><div class="tile"><b>${D.found.length}</b><span>${t('found')} · ${myPts} ${t('pts')}</span></div></div>
  <div class="lh">${t(p.pans.length>1?'PANS':'PAN')}</div><div class="panrow">${p.pans.map(w=>`<button data-def="${w}">${f.has(w)?'✓ ':''}${w}</button>`).join('')}</div>
- ${Object.keys(by).sort((a,b)=>a-b).map(n=>`<div class="lh">${n} ${t('LETTERS')} · ${by[n].length}</div><div class="cols">${by[n].sort(byAlpha).map(w=>`<button data-def="${w}" class="${f.has(w)?'ok':'m'} ${isPan(w)?'p':''}">${w}</button>`).join('')}</div>`).join('')}
+ ${Object.keys(by).sort((a,b)=>a-b).map(n=>`<div class="lh">${n} ${t('LETTERS')} · ${by[n].length}</div><div class="cols">${by[n].sort(byAlpha).map(w=>`<button data-def="${w}" class="${f.has(w)?'ok':'m'} ${isPan(w,p.n)?'p':''}">${w}</button>`).join('')}</div>`).join('')}
  <p class="note">${t('ansNote')}</p>`}}
 const DEFS={},DLD={};
 let LEM=null;const loadLem=()=>LEM?Promise.resolve():fetch('hu/lemma.json').then(r=>r.json()).then(j=>{LEM=j}).catch(()=>{LEM={}});
@@ -434,7 +443,7 @@ function hintSheet(){
 }
 /* ---------- derived stats ---------- */
 function allDays(){return Object.keys(S.days).filter(d=>S.days[d].found.length).sort()}
-function dayInfo(d){const p=puzzle(d),f=S.days[d].found,sc=scoreOf(f);return{d,p,f,sc,ri:rankIdx(p,sc)}}
+function dayInfo(d){const p=puzzle(d),f=S.days[d].found,sc=scoreOf(f,p.n);return{d,p,f,sc,ri:rankIdx(p,sc)}}
 function stats(){
  const I=allDays().map(dayInfo);
  const wins=I.filter(x=>x.ri===7);
@@ -443,7 +452,7 @@ function stats(){
  [...winSet].sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;longest=Math.max(longest,run);prev=d});
  let cs=0,d=winSet.has(today())?today():addDays(today(),-1);while(winSet.has(d)){cs++;d=addDays(d,-1)}
  return{I,wins:wins.length,words:I.reduce((a,x)=>a+x.f.length,0),score:I.reduce((a,x)=>a+x.sc,0),
-  pans:I.reduce((a,x)=>a+x.f.filter(isPan).length,0),cur:cs,longest,
+  pans:I.reduce((a,x)=>a+x.f.filter(w=>isPan(w,x.p.n)).length,0),cur:cs,longest,
   geniusPlus:I.filter(x=>x.ri>=6).length,
   avg:I.length?I.reduce((a,x)=>a+x.sc/x.p.max,0)/I.length:0,avgPts:I.length?Math.round(I.reduce((a,x)=>a+x.sc,0)/I.length):0}
 }
@@ -482,7 +491,7 @@ function statsView(){
  </div>`;
 }
 function profileView(){
- const p=puzzle(today()),D=day(today()),sc=scoreOf(D.found),ri=rankIdx(p,sc),s=stats();
+ const p=puzzle(today()),D=day(today()),sc=scoreOf(D.found,p.n),ri=rankIdx(p,sc),s=stats();
  const earned=ACH.filter(a=>S.ach[a.id]).length;
  return `<div class="view"><div style="text-align:center;margin-top:8px"><span class="pill"><span style="color:var(--acc)">●</span> ${RANKS[ri]} · ${t('today')}</span></div>
  <div class="statrow"><div><b>${s.cur}</b><span>${t('STREAK')}</span></div><div><b>${s.geniusPlus}</b><span>${RANKS[6].toLocaleUpperCase(C.loc)}+</span></div><div><b>${earned}/6</b><span>${t('BADGES')}</span></div></div>
@@ -503,13 +512,13 @@ function profileView(){
 function archiveView(){
  const td=today(),L=[];for(let d=td;d>=START;d=addDays(d,-1))L.push(d);
  return `<div class="view"><h1 class="ph1">${t('archT')}</h1><div class="sub">${t('archSub')}</div><div style="margin-top:10px">
- ${L.map(d=>{const p=puzzle(d),D=S.days[d],f=D?D.found:[],sc=scoreOf(f),ri=rankIdx(p,sc);
+ ${L.map(d=>{const p=puzzle(d),D=S.days[d],f=D?D.found:[],sc=scoreOf(f,p.n),ri=rankIdx(p,sc);
   return `<div class="arch"><button class="d" data-open="${d}" style="text-align:left"><b>${d===td?t('Today'):fmt(d)} <span class="sub">· ${no(puzNo(d))}</span></b><span class="l"><u>${p.center}</u>${p.outer.join('')}</span> <span>${f.length?`${f.length}/${p.answers.length} · ${sc} ${t('pts')}`:t('notPlayed')}</span></button>
   ${f.length?`<span class="tag ${ri===7?'q':''}">${RANKS[ri]}</span>`:''}${d<td?`<button class="pill" data-ans="${d}" aria-label="${t('ans')} ${fmt(d)}">${t('ans')}</button>`:''}</div>`}).join('')}</div></div>`;
 }
 
 /* ---------- render & events ---------- */
-function setPuzzle(d){cur=d;typed='';outer=[...puzzle(d).outer]}
+function setPuzzle(d){cur=d;typed='';const p=puzzle(d);N=p.n;outer=[...p.outer]}
 function render(){
  $('#main').innerHTML=view==='play'?playView():view==='stats'?statsView():view==='profile'?profileView():archiveView();
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
@@ -549,7 +558,7 @@ document.addEventListener('pointerdown',e=>{
  if(h){e.preventDefault();
   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(h.getScreenCTM().inverse());
   let best=null,bd=1e9;h.querySelectorAll('g[data-l]').forEach(g=>{const m=g.transform.baseVal.consolidate().matrix,d=(m.e-pt.x)**2+(m.f-pt.y)**2;if(d<bd){bd=d;best=g}});
-  if(best&&bd<(HV.R+24)**2){play('tap');typed+=best.dataset.l;drawEntry();if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+  if(best&&bd<(hv(N).R+24)**2){play('tap');typed+=best.dataset.l;drawEntry();if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
    best.classList.add('hit');setTimeout(()=>best.classList.remove('hit'),110)}
   return}
  const d=e.target.closest&&e.target.closest('#del');

@@ -154,6 +154,23 @@ for v in part_verbs:
     f = base + harm(base)
     if len(f) >= 4 and (SUB.get(f, 0) >= 3 or zf(f) > 0 or f in heads): participles.add(f)
 words |= participles
+
+# -ság/-ség nouns (magasság, makacsság, nyakasság, barátság): headword + ság/ség by vowel harmony.
+# From a common adjective (dictionary flag Î or ą) they're always fine; otherwise people must use them.
+def back(w):
+    for c in reversed(w):          # last vowel decides; i/í are see-through (papír -> papírság)
+        if c in 'aáoóuú': return True
+        if c in 'eéöőüű': return False
+    return False
+adjective = lambda w: any('Î' in f.split('\t')[0] or 'ą' in f.split('\t')[0] for f in entries.get(w, []))
+sag = set()
+for b in (common | rare) - verbs:
+    if len(b) < 3 or b in FUNC: continue
+    f = b + ('ság' if back(b) else 'ség')
+    if f in words: continue
+    if SUB.get(f, 0) >= 3 or zf(f) > 0 or (b in common and adjective(b) and not b.endswith(('i', 'ó', 'ő'))):
+        sag.add(f)
+words |= sag
 words = {w for w in words if not any(v in w and w.split(v)[0] in PREFIXES + [''] and w.endswith(v) for v in VULGAR)}
 words = {w for w in words if w in plurals or w in verbs or w in prefixed or not verb_form(w)}
 
@@ -196,4 +213,4 @@ else:
 keep = set(words)   # plural -> headword, so the dictionary links can open the right entry
 json.dump({p: l for p, l in sorted(lemma.items()) if p in keep and p not in common},
           open(out.replace('words.json', 'lemma.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('rare', len(rare), 'participles', len(participles), 'compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
+print('ság/ség', len(sag), 'rare', len(rare), 'participles', len(participles), 'compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
