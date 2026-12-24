@@ -18,7 +18,8 @@ segg seggek seggel szar szarok szaros szarság szarságok buzi buzik buzis cigá
 köcsög köcsögök ribanc ribancok kúrás dugás dugni hugy hugyozik fing fingik fingás pöcs pöcsök csöcs
 csöcsök anyád seggfej seggfejek faszfej faszfejek faszság geciség kefél kefélés ribi ribik kurvás
 faszi faszik baszd baszódj buzeráns szajha szajhák hiszek labdarugó elné baszogat baszogató elbaszó kúró megbasz
-coki kiki kimi kini kino komi mámi beel bela besz bizi dirr disz kord'''.split())
+coki kiki kimi kini kino komi mámi beel bela besz bizi dirr disz kord
+mora rossa self estet partikon léptetem anyasámán atyagatya blablablabla dokidoki'''.split())
 
 pkg, freqfile, out = sys.argv[1:4]
 SUB = {}
@@ -69,7 +70,12 @@ def verb_form(w):
         b = w[:-len(e)]
         if w.endswith(e) and len(b) > 1 and (b in verbs or b + 'ik' in verbs): return True
     return False
-common = {w for w in common if not past_form(w)}
+# a dictionary noun (case flags Yc) or a frequent indeclinable word isn't a verb form even if it
+# looks like one: most (not mos+t), torta (not tor+ta)
+def safe_head(w):
+    fl = entries.get(w, [])
+    return any('Yc' in f.split('\t')[0] for f in fl) or (fl and all(f == '' for f in fl) and zf(w) >= 3.0)
+common = {w for w in common if safe_head(w) or not past_form(w)}
 
 # compounds the dictionary lists whose two halves are both common words (ártér, vízpart),
 # even when the compound itself is rare in the corpora
@@ -105,7 +111,7 @@ words |= plurals
 
 # verbs with a prefix (kitép, áttér, kiér, megold, elalszik): the dictionary leaves most out,
 # so build them from common verbs and keep the ones whose infinitive or own form people use
-PREFIXES = ('ki be le fel föl el meg át rá rá oda ide össze szét vissza alá fölé túl végig körül '
+PREFIXES = ('ki be le fel föl el meg át rá rá oda ide össze szét vissza alá fölé túl végig körül ellen szembe közre tovább körbe '
             'keresztül agyon bele utána közbe abba újra haza félre hozzá neki elő hátra előre').split()
 # short words that look like verb stems but aren't (ki+ni, mi+ni, el+ni...): never prefix them
 FUNC = set(PREFIXES) | set('mi ti ni ki sz la ma ez az és is se sem ne de ha még már csak vagy van nem igen jó '
@@ -171,8 +177,60 @@ for b in (common | rare) - verbs:
     if SUB.get(f, 0) >= 3 or zf(f) > 0 or (b in common and adjective(b) and not b.endswith(('i', 'ó', 'ő'))):
         sag.add(f)
 words |= sag
+
+# verbs the dictionary lists whose 3rd-person form is rare but the infinitive isn't (tagol, olajoz)
+verb_heads = set()
+for w in heads - words:
+    base = w[:-2] if w.endswith('ik') else w
+    if len(w) >= 4 and real_verb(w) and not base[-1] in VOW and \
+       max(SUB.get(base + e, 0) for e in ('ni', 'ani', 'eni')) >= 3 and any('X' in f or 'O' in f or 'E' in f for f in entries[w]):
+        verb_heads.add(w)
+words |= verb_heads
+part_verbs |= verb_heads
+
+# -ás/-és nouns from verbs (szolgáltatás, gázolás, tanulás) when people use them
+def harm_as(b):
+    for c in reversed(b):
+        if c in 'aáoóuú': return 'ás'
+        if c in 'eéöőüű': return 'és'
+    return 'és'
+as_nouns = set()
+for v in part_verbs:
+    base = v[:-2] if v.endswith('ik') else v
+    if base[-1] in VOW: continue
+    f = base + harm_as(base)
+    if f not in words and len(f) >= 5 and (SUB.get(f, 0) >= 3 or zf(f) > 0): as_nouns.add(f)
+words |= as_nouns
+
+# compounds the dictionary doesn't list (halolaj): two dictionary nouns of 3+ letters, and the
+# compound itself shows up in the subtitles
+noun = lambda w: any('Yc' in f.split('\t')[0] for f in entries.get(w, []))
+nouns = {w for w in common if noun(w) and len(w) >= 3 and w not in FUNC}
+# the second noun must be 4+ letters and not look like a case ending (gyerek+ének, zenek+arát)
+SUFFIX_LIKE = set('ének ának karát adat alak ital ára ere eme ében ában'.split())
+CASE_END = ('ének', 'ának', 'ével', 'ával', 'ából', 'éből', 'ának', 'ékor', 'ákor', 'ért', 'nak', 'nek',
+            'ban', 'ben', 'ból', 'ből', 'val', 'vel', 'dal', 'del', 'kor', 'hoz', 'hez', 'höz', 'tól', 'től')
+# a second part that is also an inflected form of another word (fánk = fa+nk, szelet = szel+et)
+INFL_END = ('t', 'et', 'at', 'ot', 'öt', 'm', 'em', 'om', 'öm', 'nk', 'unk', 'ünk', 'tok', 'tek', 'ol', 'el', 'öl', 'd', 'ed', 'od')
+def infl_like(p):
+    if p in AMBIG: return True
+    for e in INFL_END:
+        x = p[:-len(e)]
+        if len(x) >= 2 and len(p) > len(e):
+            for y in (x, x[:-1] + {'á': 'a', 'é': 'e'}.get(x[-1], x[-1])):
+                if y in common or y in verbs: return True
+    return False
+AMBIG = set('követ termet szer szol átok szem eset alom tem kon atom kert'.split())
+free_comp = set()
+for w, c in SUB.items():
+    if c < 10 or len(w) < 7 or w in words or not OK.match(w) or w.endswith(CASE_END): continue
+    if re.search(r'(.{2,})\1', w): continue  # reduplications: dokidoki, blablabla
+    for i in range(3, len(w) - 3):
+        if w[:i] in nouns and w[i:] in nouns and w[i:] not in SUFFIX_LIKE and not infl_like(w[i:]):
+            free_comp.add(w); break
+words |= free_comp
 words = {w for w in words if not any(v in w and w.split(v)[0] in PREFIXES + [''] and w.endswith(v) for v in VULGAR)}
-words = {w for w in words if w in plurals or w in verbs or w in prefixed or not verb_form(w)}
+words = {w for w in words if w in plurals or w in verbs or w in prefixed or safe_head(w) or not verb_form(w)}
 
 # second check, strictest on 4-letter words (Zoltan found coki, kiki, kimi, bela, besz...):
 # - a word the dictionary lists with no inflection flags (dirr, coki) needs wordfreq to know it too
@@ -213,4 +271,4 @@ else:
 keep = set(words)   # plural -> headword, so the dictionary links can open the right entry
 json.dump({p: l for p, l in sorted(lemma.items()) if p in keep and p not in common},
           open(out.replace('words.json', 'lemma.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('ság/ség', len(sag), 'rare', len(rare), 'participles', len(participles), 'compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
+print('verb heads', len(verb_heads), '-ás/-és', len(as_nouns), 'free compounds', len(free_comp), 'ság/ség', len(sag), 'rare', len(rare), 'participles', len(participles), 'compounds', len(compounds), 'prefixed verbs', len(prefixed), 'headwords', len(common), 'verbs', len(verbs), 'plurals', len(plurals), 'total', len(words))
